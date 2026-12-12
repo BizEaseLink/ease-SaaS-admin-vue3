@@ -40,7 +40,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="默认单价（元/kg）" prop="unitPrice" class="!w-240px">
+      <el-form-item label="默认单价" prop="unitPrice" class="!w-240px">
         <el-input
           v-model="queryParams.unitPrice"
           placeholder="请输入默认单价（元/kg）"

@@ -26,7 +26,7 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="账号/卡号" prop="accountNo" class="!w-240px">
+      <el-form-item label="账号卡号" prop="accountNo" class="!w-240px">
         <el-input
           v-model="queryParams.accountNo"
           placeholder="请输入账号/卡号"
@@ -108,7 +108,7 @@
       <el-table-column label="编号" align="center" prop="id" />
       <el-table-column label="账户编码" align="center" prop="code" />
       <el-table-column label="账户名称" align="center" prop="name" />
-      <el-table-column label="账号/卡号" align="center" prop="accountNo" />
+      <el-table-column label="账号卡号" align="center" prop="accountNo" />
       <el-table-column label="显示顺序" align="center" prop="sort" />
       <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">

@@ -13,8 +13,8 @@
       <el-form-item label="账户名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入账户名称" />
       </el-form-item>
-      <el-form-item label="账号/卡号" prop="accountNo">
-        <el-input v-model="formData.accountNo" placeholder="请输入账号/卡号" />
+      <el-form-item label="账号卡号" prop="accountNo">
+        <el-input v-model="formData.accountNo" placeholder="请输入账号卡号" />
       </el-form-item>
       <el-form-item label="显示顺序" prop="sort">
         <el-input v-model="formData.sort" placeholder="请输入显示顺序" />
