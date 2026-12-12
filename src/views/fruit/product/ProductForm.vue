@@ -30,7 +30,28 @@
         </el-select>
       </el-form-item>
       <el-form-item label="属性值组合" prop="attrValueIds">
-        <el-input v-model="formData.attrValueIds" placeholder="请输入属性值组合" />
+        <el-select
+          v-model="attrValueIds"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          placeholder="请选择属性值组合"
+          filterable
+          class="!w-full"
+        >
+          <el-option-group
+            v-for="group in attrValueGroups"
+            :key="group.attributeId"
+            :label="group.attributeName"
+          >
+            <el-option
+              v-for="item in group.items"
+              :key="item.id"
+              :label="item.value"
+              :value="item.id"
+            />
+          </el-option-group>
+        </el-select>
       </el-form-item>
       <el-form-item label="计量单位" prop="unit">
         <el-input v-model="formData.unit" placeholder="请输入计量单位" />
@@ -69,6 +90,7 @@
 import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { ProductApi, Product } from '@/api/fruit/product'
 import { TypeApi } from '@/api/fruit/fruit-type'
+import { ProductAttributeApi } from '@/api/fruit/product-attribute'
 
 /** 产品 SKU 表单 */
 defineOptions({ name: 'ProductForm' })
@@ -81,12 +103,13 @@ const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const fruitTypeOptions = ref<any[]>([]) // 水果品种下拉选项
+const attrValueGroups = ref<{ attributeId: number; attributeName: string; items: any[] }[]>([]) // 属性值分组选项
+const attrValueIds = ref<number[]>([]) // 选中的属性值 id 列表（提交时拼接为逗号字符串）
 const formData = ref({
   id: undefined,
   code: undefined,
   name: undefined,
   fruitTypeId: undefined,
-  attrValueIds: undefined,
   unit: undefined,
   isRawMaterial: undefined,
   status: undefined,
@@ -107,17 +130,35 @@ const open = async (type: string, id?: number) => {
   dialogTitle.value = t('action.' + type)
   formType.value = type
   resetForm()
-  // 加载水果品种下拉选项（失败不阻塞弹窗）
+  // 加载水果品种与属性值下拉选项（失败不阻塞弹窗）
   try {
     fruitTypeOptions.value = await TypeApi.getTypeSimpleList()
+    const values = await ProductAttributeApi.getProductAttributeValueSimpleList()
+    // 按 attributeId 分组（保留后端返回顺序）
+    const groups = new Map<number, { attributeId: number; attributeName: string; items: any[] }>()
+    for (const v of values) {
+      const key = v.attributeId
+      if (!groups.has(key)) {
+        groups.set(key, { attributeId: key, attributeName: v.attributeName || '', items: [] })
+      }
+      groups.get(key)!.items.push(v)
+    }
+    attrValueGroups.value = [...groups.values()]
   } catch {
     fruitTypeOptions.value = []
+    attrValueGroups.value = []
   }
   // 修改时，设置数据
   if (id) {
     formLoading.value = true
     try {
-      formData.value = await ProductApi.getProduct(id)
+      const data = await ProductApi.getProduct(id)
+      // 后端 attrValueIds 为逗号分隔字符串，回显拆为 id 数组供多选
+      attrValueIds.value = String(data.attrValueIds || '')
+        .split(',')
+        .filter((s) => s.trim() !== '')
+        .map((s) => Number(s))
+      formData.value = data
     } finally {
       formLoading.value = false
     }
@@ -133,7 +174,11 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    const data = formData.value as unknown as Product
+    const data = { ...formData.value } as unknown as Product
+    // 多选 id 数组转回逗号分隔字符串（与后端契约一致）
+    data.attrValueIds = attrValueIds.value.length
+      ? attrValueIds.value.join(',')
+      : undefined
     if (formType.value === 'create') {
       await ProductApi.createProduct(data)
       message.success(t('common.createSuccess'))
@@ -156,12 +201,12 @@ const resetForm = () => {
     code: undefined,
     name: undefined,
     fruitTypeId: undefined,
-    attrValueIds: undefined,
     unit: undefined,
     isRawMaterial: undefined,
     status: undefined,
     remark: undefined
   }
+  attrValueIds.value = []
   formRef.value?.resetFields()
 }
 </script>

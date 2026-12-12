@@ -5,6 +5,7 @@ export interface ProductAttributeValue {
           id: number; // 编号
           attributeId?: number; // 属性编号（fruit_product_attribute.id）
           value?: string; // 属性值（如果丁/8mm/AAA/10kg）
+          attributeName?: string; // 所属属性名称（simple-list 返回，分组多选用）
           sort?: number; // 显示顺序
           status?: number; // 状态（0开启 1停用）
           remark: string; // 备注
@@ -63,5 +64,10 @@ export const ProductAttributeApi = {
   // 获得产品属性值列表
   getProductAttributeValueListByAttributeId: async (attributeId) => {
     return await request.get({ url: `/fruit/product-attribute/product-attribute-value/list-by-attribute-id?attributeId=` + attributeId })
+  },
+
+  // 属性值下拉选项（全量、仅开启项；含 attributeId/attributeName，分组多选用）
+  getProductAttributeValueSimpleList: async () => {
+    return await request.get({ url: `/fruit/product-attribute-value/simple-list` })
   }
 }

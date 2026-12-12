@@ -43,13 +43,28 @@
         </el-select>
       </el-form-item>
       <el-form-item label="属性值组合" prop="attrValueIds">
-        <el-input
-          v-model="queryParams.attrValueIds"
-          placeholder="请输入属性值组合"
-          clearable
-          @keyup.enter="handleQuery"
+        <el-select
+          v-model="attrValueIdsFilter"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          placeholder="请选择属性值组合"
+          filterable
           class="!w-240px"
-        />
+        >
+          <el-option-group
+            v-for="group in attrValueGroups"
+            :key="group.attributeId"
+            :label="group.attributeName"
+          >
+            <el-option
+              v-for="item in group.items"
+              :key="item.id"
+              :label="item.value"
+              :value="item.id"
+            />
+          </el-option-group>
+        </el-select>
       </el-form-item>
       <el-form-item label="计量单位" prop="unit">
         <el-input
@@ -147,7 +162,11 @@
       <el-table-column label="水果品种" align="center" prop="fruitTypeId">
         <template #default="scope">{{ nameOf(fruitTypeMap, scope.row.fruitTypeId) }}</template>
       </el-table-column>
-      <el-table-column label="属性值组合" align="center" prop="attrValueIds" />
+      <el-table-column label="属性值组合" align="center" prop="attrValueIds">
+        <template #default="scope">
+          {{ attrValueLabel(scope.row.attrValueIds) }}
+        </template>
+      </el-table-column>
       <el-table-column label="计量单位" align="center" prop="unit" />
       <el-table-column label="是否原料" align="center" prop="isRawMaterial">
         <template #default="scope">
@@ -210,6 +229,7 @@ import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
 import { ProductApi, Product } from '@/api/fruit/product'
 import { TypeApi } from '@/api/fruit/fruit-type'
+import { ProductAttributeApi } from '@/api/fruit/product-attribute'
 import ProductForm from './ProductForm.vue'
 
 /** 产品 SKU 列表 */
@@ -224,6 +244,15 @@ const total = ref(0) // 列表的总页数
 const fruitTypeOptions = ref<any[]>([]) // 水果品种下拉选项
 const fruitTypeMap = ref<Map<number, string>>(new Map()) // 品种 id→名称映射（列表渲染）
 const nameOf = (map: Map<number, string>, id: number) => map.get(id) ?? String(id ?? '')
+const attrValueGroups = ref<{ attributeId: number; attributeName: string; items: any[] }[]>([]) // 属性值分组选项
+const attrValueIdsFilter = ref<number[]>([]) // 搜索区选中的属性值 id 列表
+const attrValueMap = ref<Map<number, string>>(new Map()) // 属性值 id→展示标签（列表渲染）
+const attrValueLabel = (commaStr: string) =>
+  String(commaStr || '')
+    .split(',')
+    .filter((s) => s.trim() !== '')
+    .map((s) => attrValueMap.value.get(Number(s)) ?? s)
+    .join('、')
 
 const queryParams = reactive({
   pageNo: 1,
@@ -231,7 +260,6 @@ const queryParams = reactive({
   code: undefined,
   name: undefined,
   fruitTypeId: undefined,
-  attrValueIds: undefined,
   unit: undefined,
   isRawMaterial: undefined,
   status: undefined,
@@ -244,7 +272,14 @@ const exportLoading = ref(false) // 导出的加载中
 const getList = async () => {
   loading.value = true
   try {
-    const data = await ProductApi.getProductPage(queryParams)
+    const params = {
+      ...queryParams,
+      // 多选筛选：id 数组拼回逗号字符串（与后端契约一致）
+      attrValueIds: attrValueIdsFilter.value.length
+        ? attrValueIdsFilter.value.join(',')
+        : undefined
+    }
+    const data = await ProductApi.getProductPage(params)
     list.value = data.list
     total.value = data.total
   } finally {
@@ -261,6 +296,7 @@ const handleQuery = () => {
 /** 重置按钮操作 */
 const resetQuery = () => {
   queryFormRef.value.resetFields()
+  attrValueIdsFilter.value = []
   handleQuery()
 }
 
@@ -305,9 +341,14 @@ const handleExport = async () => {
   try {
     // 导出的二次确认
     await message.exportConfirm()
-    // 发起导出
+    // 发起导出（导出沿用当前筛选条件）
     exportLoading.value = true
-    const data = await ProductApi.exportProduct(queryParams)
+    const data = await ProductApi.exportProduct({
+      ...queryParams,
+      attrValueIds: attrValueIdsFilter.value.length
+        ? attrValueIdsFilter.value.join(',')
+        : undefined
+    })
     download.excel(data, '产品 SKU.xls')
   } catch {
   } finally {
@@ -323,6 +364,21 @@ onMounted(() => {
     .then((list) => {
       fruitTypeOptions.value = list
       fruitTypeMap.value = new Map(list.map((item) => [item.id, item.name]))
+    })
+    .catch(() => {})
+  // 加载属性值分组选项与 id→展示标签映射
+  ProductAttributeApi.getProductAttributeValueSimpleList()
+    .then((values) => {
+      const groups = new Map<number, { attributeId: number; attributeName: string; items: any[] }>()
+      for (const v of values) {
+        const key = v.attributeId
+        if (!groups.has(key)) {
+          groups.set(key, { attributeId: key, attributeName: v.attributeName || '', items: [] })
+        }
+        groups.get(key)!.items.push(v)
+        attrValueMap.value.set(v.id, `${v.attributeName || ''}-${v.value || ''}`)
+      }
+      attrValueGroups.value = [...groups.values()]
     })
     .catch(() => {})
 })
