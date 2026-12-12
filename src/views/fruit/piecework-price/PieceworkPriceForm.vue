@@ -97,7 +97,12 @@ const open = async (type: string, id?: number) => {
   if (id) {
     formLoading.value = true
     try {
-      formData.value = await PieceworkPriceApi.getPieceworkPrice(id)
+      const data = await PieceworkPriceApi.getPieceworkPrice(id)
+      // 后端按 DECIMAL 契约返回字符串（INV-1），回显转 number 供 el-input-number
+      if (data.unitPrice !== undefined && data.unitPrice !== null) {
+        data.unitPrice = Number(data.unitPrice)
+      }
+      formData.value = data
     } finally {
       formLoading.value = false
     }
@@ -113,7 +118,11 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    const data = formData.value as unknown as PieceworkPrice
+    const data = { ...formData.value } as unknown as PieceworkPrice
+    // 提交按 DECIMAL 契约序列化为字符串（INV-1）；toFixed(4) 与 precision 一致无精度丢失
+    if (data.unitPrice !== undefined && data.unitPrice !== null) {
+      data.unitPrice = String(Number(data.unitPrice).toFixed(4))
+    }
     if (formType.value === 'create') {
       await PieceworkPriceApi.createPieceworkPrice(data)
       message.success(t('common.createSuccess'))

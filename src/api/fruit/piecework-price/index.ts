@@ -5,7 +5,7 @@ export interface PieceworkPrice {
           id: number; // 编号
           fruitTypeId?: number; // 水果品种编号（fruit_type.id）
           processTypeId?: number; // 工序编号（fruit_process_type.id）
-          unitPrice?: number; // 默认单价（元/kg，DECIMAL(12,4)）
+          unitPrice?: number | string; // 默认单价（元/kg，DECIMAL(12,4)）；响应为字符串（INV-1），提交时前端转回字符串
           status?: number; // 状态（0开启 1停用）
           remark: string; // 备注
   }
