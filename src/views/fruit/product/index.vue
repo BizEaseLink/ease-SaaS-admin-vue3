@@ -17,56 +17,64 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="产品名称（实际经营组合）" prop="name">
+      <el-form-item label="产品名称" prop="name">
         <el-input
           v-model="queryParams.name"
-          placeholder="请输入产品名称（实际经营组合）"
+          placeholder="请输入产品名称"
           clearable
           @keyup.enter="handleQuery"
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="水果品种编号（fruit_type.id）" prop="fruitTypeId">
-        <el-input
-          v-model="queryParams.fruitTypeId"
-          placeholder="请输入水果品种编号（fruit_type.id）"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="属性值组合（逗号分隔属性值 id，管理员手工组合）" prop="attrValueIds">
-        <el-input
-          v-model="queryParams.attrValueIds"
-          placeholder="请输入属性值组合（逗号分隔属性值 id，管理员手工组合）"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="计量单位（如 kg）" prop="unit">
-        <el-input
-          v-model="queryParams.unit"
-          placeholder="请输入计量单位（如 kg）"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="是否原料 SKU（1是 0否）" prop="isRawMaterial">
+      <el-form-item label="水果品种" prop="fruitTypeId">
         <el-select
-          v-model="queryParams.isRawMaterial"
-          placeholder="请选择是否原料 SKU（1是 0否）"
+          v-model="queryParams.fruitTypeId"
+          placeholder="请选择水果品种"
+          filterable
           clearable
           class="!w-240px"
         >
-          <el-option label="请选择字典生成" value="" />
+          <el-option
+            v-for="item in fruitTypeOptions"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
         </el-select>
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="属性值组合" prop="attrValueIds">
+        <el-input
+          v-model="queryParams.attrValueIds"
+          placeholder="请输入属性值组合"
+          clearable
+          @keyup.enter="handleQuery"
+          class="!w-240px"
+        />
+      </el-form-item>
+      <el-form-item label="计量单位" prop="unit">
+        <el-input
+          v-model="queryParams.unit"
+          placeholder="请输入计量单位"
+          clearable
+          @keyup.enter="handleQuery"
+          class="!w-240px"
+        />
+      </el-form-item>
+      <el-form-item label="是否原料" prop="isRawMaterial">
+        <el-select
+          v-model="queryParams.isRawMaterial"
+          placeholder="请选择是否原料"
+          clearable
+          class="!w-240px"
+        >
+          <el-option label="原料" :value="1" />
+          <el-option label="成品" :value="0" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="状态" prop="status">
         <el-select
           v-model="queryParams.status"
-          placeholder="请选择状态（0开启 1停用）"
+          placeholder="请选择状态"
           clearable
           class="!w-240px"
         >
@@ -77,15 +85,6 @@
             :value="dict.value"
           />
         </el-select>
-      </el-form-item>
-      <el-form-item label="备注" prop="remark">
-        <el-input
-          v-model="queryParams.remark"
-          placeholder="请输入备注"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
       </el-form-item>
       <el-form-item label="创建时间" prop="createTime">
         <el-date-picker
@@ -144,12 +143,20 @@
     <el-table-column type="selection" width="55" />
       <el-table-column label="编号" align="center" prop="id" />
       <el-table-column label="产品编码" align="center" prop="code" />
-      <el-table-column label="产品名称（实际经营组合）" align="center" prop="name" />
-      <el-table-column label="水果品种编号（fruit_type.id）" align="center" prop="fruitTypeId" />
-      <el-table-column label="属性值组合（逗号分隔属性值 id，管理员手工组合）" align="center" prop="attrValueIds" />
-      <el-table-column label="计量单位（如 kg）" align="center" prop="unit" />
-      <el-table-column label="是否原料 SKU（1是 0否）" align="center" prop="isRawMaterial" />
-      <el-table-column label="状态（0开启 1停用）" align="center" prop="status">
+      <el-table-column label="产品名称" align="center" prop="name" />
+      <el-table-column label="水果品种" align="center" prop="fruitTypeId">
+        <template #default="scope">{{ nameOf(fruitTypeMap, scope.row.fruitTypeId) }}</template>
+      </el-table-column>
+      <el-table-column label="属性值组合" align="center" prop="attrValueIds" />
+      <el-table-column label="计量单位" align="center" prop="unit" />
+      <el-table-column label="是否原料" align="center" prop="isRawMaterial">
+        <template #default="scope">
+          <el-tag :type="scope.row.isRawMaterial === 1 ? 'success' : 'info'">
+            {{ scope.row.isRawMaterial === 1 ? '原料' : '成品' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
         </template>
@@ -202,6 +209,7 @@ import { isEmpty } from '@/utils/is'
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
 import { ProductApi, Product } from '@/api/fruit/product'
+import { TypeApi } from '@/api/fruit/fruit-type'
 import ProductForm from './ProductForm.vue'
 
 /** 产品 SKU 列表 */
@@ -213,6 +221,10 @@ const { t } = useI18n() // 国际化
 const loading = ref(true) // 列表的加载中
 const list = ref<Product[]>([]) // 列表的数据
 const total = ref(0) // 列表的总页数
+const fruitTypeOptions = ref<any[]>([]) // 水果品种下拉选项
+const fruitTypeMap = ref<Map<number, string>>(new Map()) // 品种 id→名称映射（列表渲染）
+const nameOf = (map: Map<number, string>, id: number) => map.get(id) ?? String(id ?? '')
+
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -223,7 +235,6 @@ const queryParams = reactive({
   unit: undefined,
   isRawMaterial: undefined,
   status: undefined,
-  remark: undefined,
   createTime: []
 })
 const queryFormRef = ref() // 搜索的表单
@@ -307,5 +318,12 @@ const handleExport = async () => {
 /** 初始化 **/
 onMounted(() => {
   getList()
+  // 加载水果品种下拉选项与名称映射（仅显示开启项）
+  TypeApi.getTypeSimpleList()
+    .then((list) => {
+      fruitTypeOptions.value = list
+      fruitTypeMap.value = new Map(list.map((item) => [item.id, item.name]))
+    })
+    .catch(() => {})
 })
 </script>

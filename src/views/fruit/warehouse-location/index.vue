@@ -8,46 +8,44 @@
       :inline="true"
       label-width="68px"
     >
-      <el-form-item label="仓库编号（fruit_warehouse.id）" prop="warehouseId">
-        <el-input
+      <el-form-item label="仓库" prop="warehouseId">
+        <el-select
           v-model="queryParams.warehouseId"
-          placeholder="请输入仓库编号（fruit_warehouse.id）"
+          placeholder="请选择仓库"
+          filterable
           clearable
-          @keyup.enter="handleQuery"
           class="!w-240px"
-        />
+        >
+          <el-option
+            v-for="item in warehouseOptions"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
+        </el-select>
       </el-form-item>
-      <el-form-item label="库位编码（仓库内唯一）" prop="code">
+      <el-form-item label="库位编码" prop="code">
         <el-input
           v-model="queryParams.code"
-          placeholder="请输入库位编码（仓库内唯一）"
+          placeholder="请输入库位编码"
           clearable
           @keyup.enter="handleQuery"
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="库位名称（如 一号冰库 A 区）" prop="name">
+      <el-form-item label="库位名称" prop="name">
         <el-input
           v-model="queryParams.name"
-          placeholder="请输入库位名称（如 一号冰库 A 区）"
+          placeholder="请输入库位名称"
           clearable
           @keyup.enter="handleQuery"
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="显示顺序" prop="sort">
-        <el-input
-          v-model="queryParams.sort"
-          placeholder="请输入显示顺序"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-select
           v-model="queryParams.status"
-          placeholder="请选择状态（0开启 1停用）"
+          placeholder="请选择状态"
           clearable
           class="!w-240px"
         >
@@ -58,15 +56,6 @@
             :value="dict.value"
           />
         </el-select>
-      </el-form-item>
-      <el-form-item label="备注" prop="remark">
-        <el-input
-          v-model="queryParams.remark"
-          placeholder="请输入备注"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
       </el-form-item>
       <el-form-item label="创建时间" prop="createTime">
         <el-date-picker
@@ -124,11 +113,13 @@
     >
     <el-table-column type="selection" width="55" />
       <el-table-column label="编号" align="center" prop="id" />
-      <el-table-column label="仓库编号（fruit_warehouse.id）" align="center" prop="warehouseId" />
-      <el-table-column label="库位编码（仓库内唯一）" align="center" prop="code" />
-      <el-table-column label="库位名称（如 一号冰库 A 区）" align="center" prop="name" />
+      <el-table-column label="仓库" align="center" prop="warehouseId">
+        <template #default="scope">{{ nameOf(warehouseMap, scope.row.warehouseId) }}</template>
+      </el-table-column>
+      <el-table-column label="库位编码" align="center" prop="code" />
+      <el-table-column label="库位名称" align="center" prop="name" />
       <el-table-column label="显示顺序" align="center" prop="sort" />
-      <el-table-column label="状态（0开启 1停用）" align="center" prop="status">
+      <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
         </template>
@@ -181,6 +172,7 @@ import { isEmpty } from '@/utils/is'
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
 import { WarehouseLocationApi, WarehouseLocation } from '@/api/fruit/warehouse-location'
+import { WarehouseApi } from '@/api/fruit/warehouse'
 import WarehouseLocationForm from './WarehouseLocationForm.vue'
 
 /** 库位/冰库分区 列表 */
@@ -192,15 +184,17 @@ const { t } = useI18n() // 国际化
 const loading = ref(true) // 列表的加载中
 const list = ref<WarehouseLocation[]>([]) // 列表的数据
 const total = ref(0) // 列表的总页数
+const warehouseOptions = ref<any[]>([]) // 仓库下拉选项
+const warehouseMap = ref<Map<number, string>>(new Map()) // 仓库 id→名称映射（列表渲染）
+const nameOf = (map: Map<number, string>, id: number) => map.get(id) ?? String(id ?? '')
+
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
   warehouseId: undefined,
   code: undefined,
   name: undefined,
-  sort: undefined,
   status: undefined,
-  remark: undefined,
   createTime: []
 })
 const queryFormRef = ref() // 搜索的表单
@@ -284,5 +278,12 @@ const handleExport = async () => {
 /** 初始化 **/
 onMounted(() => {
   getList()
+  // 加载仓库下拉选项与名称映射（仅显示开启项）
+  WarehouseApi.getWarehouseSimpleList()
+    .then((list) => {
+      warehouseOptions.value = list
+      warehouseMap.value = new Map(list.map((item) => [item.id, item.name]))
+    })
+    .catch(() => {})
 })
 </script>

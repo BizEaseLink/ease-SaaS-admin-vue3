@@ -17,28 +17,19 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="仓库名称（如 成品仓/原料仓）" prop="name">
+      <el-form-item label="仓库名称" prop="name">
         <el-input
           v-model="queryParams.name"
-          placeholder="请输入仓库名称（如 成品仓/原料仓）"
+          placeholder="请输入仓库名称"
           clearable
           @keyup.enter="handleQuery"
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="显示顺序" prop="sort">
-        <el-input
-          v-model="queryParams.sort"
-          placeholder="请输入显示顺序"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-select
           v-model="queryParams.status"
-          placeholder="请选择状态（0开启 1停用）"
+          placeholder="请选择状态"
           clearable
           class="!w-240px"
         >
@@ -49,15 +40,6 @@
             :value="dict.value"
           />
         </el-select>
-      </el-form-item>
-      <el-form-item label="备注" prop="remark">
-        <el-input
-          v-model="queryParams.remark"
-          placeholder="请输入备注"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
       </el-form-item>
       <el-form-item label="创建时间" prop="createTime">
         <el-date-picker
@@ -116,9 +98,9 @@
     <el-table-column type="selection" width="55" />
       <el-table-column label="编号" align="center" prop="id" />
       <el-table-column label="仓库编码" align="center" prop="code" />
-      <el-table-column label="仓库名称（如 成品仓/原料仓）" align="center" prop="name" />
+      <el-table-column label="仓库名称" align="center" prop="name" />
       <el-table-column label="显示顺序" align="center" prop="sort" />
-      <el-table-column label="状态（0开启 1停用）" align="center" prop="status">
+      <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
         </template>
@@ -187,9 +169,7 @@ const queryParams = reactive({
   pageSize: 10,
   code: undefined,
   name: undefined,
-  sort: undefined,
   status: undefined,
-  remark: undefined,
   createTime: []
 })
 const queryFormRef = ref() // 搜索的表单

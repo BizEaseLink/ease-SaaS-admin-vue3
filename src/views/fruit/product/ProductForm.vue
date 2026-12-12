@@ -10,24 +10,41 @@
       <el-form-item label="产品编码" prop="code">
         <el-input v-model="formData.code" placeholder="请输入产品编码" />
       </el-form-item>
-      <el-form-item label="产品名称（实际经营组合）" prop="name">
-        <el-input v-model="formData.name" placeholder="请输入产品名称（实际经营组合）" />
+      <el-form-item label="产品名称" prop="name">
+        <el-input v-model="formData.name" placeholder="请输入产品名称" />
       </el-form-item>
-      <el-form-item label="水果品种编号（fruit_type.id）" prop="fruitTypeId">
-        <el-input v-model="formData.fruitTypeId" placeholder="请输入水果品种编号（fruit_type.id）" />
+      <el-form-item label="水果品种" prop="fruitTypeId">
+        <el-select
+          v-model="formData.fruitTypeId"
+          placeholder="请选择水果品种"
+          filterable
+          clearable
+          class="!w-240px"
+        >
+          <el-option
+            v-for="item in fruitTypeOptions"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
+        </el-select>
       </el-form-item>
-      <el-form-item label="属性值组合（逗号分隔属性值 id，管理员手工组合）" prop="attrValueIds">
-        <el-input v-model="formData.attrValueIds" placeholder="请输入属性值组合（逗号分隔属性值 id，管理员手工组合）" />
+      <el-form-item label="属性值组合" prop="attrValueIds">
+        <el-input v-model="formData.attrValueIds" placeholder="请输入属性值组合" />
       </el-form-item>
-      <el-form-item label="计量单位（如 kg）" prop="unit">
-        <el-input v-model="formData.unit" placeholder="请输入计量单位（如 kg）" />
+      <el-form-item label="计量单位" prop="unit">
+        <el-input v-model="formData.unit" placeholder="请输入计量单位" />
       </el-form-item>
-      <el-form-item label="是否原料 SKU（1是 0否）" prop="isRawMaterial">
-        <el-radio-group v-model="formData.isRawMaterial">
-          <el-radio value="1">请选择字典生成</el-radio>
-        </el-radio-group>
+      <el-form-item label="是否原料" prop="isRawMaterial">
+        <el-switch
+          v-model="formData.isRawMaterial"
+          :active-value="1"
+          :inactive-value="0"
+          active-text="原料"
+          inactive-text="成品"
+        />
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
@@ -51,6 +68,7 @@
 <script setup lang="ts">
 import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { ProductApi, Product } from '@/api/fruit/product'
+import { TypeApi } from '@/api/fruit/fruit-type'
 
 /** 产品 SKU 表单 */
 defineOptions({ name: 'ProductForm' })
@@ -62,6 +80,7 @@ const dialogVisible = ref(false) // 弹窗的是否展示
 const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
+const fruitTypeOptions = ref<any[]>([]) // 水果品种下拉选项
 const formData = ref({
   id: undefined,
   code: undefined,
@@ -75,10 +94,10 @@ const formData = ref({
 })
 const formRules = reactive({
   code: [{ required: true, message: '产品编码不能为空', trigger: 'blur' }],
-  name: [{ required: true, message: '产品名称（实际经营组合）不能为空', trigger: 'blur' }],
-  fruitTypeId: [{ required: true, message: '水果品种编号（fruit_type.id）不能为空', trigger: 'blur' }],
-  isRawMaterial: [{ required: true, message: '是否原料 SKU（1是 0否）不能为空', trigger: 'blur' }],
-  status: [{ required: true, message: '状态（0开启 1停用）不能为空', trigger: 'blur' }]
+  name: [{ required: true, message: '产品名称不能为空', trigger: 'blur' }],
+  fruitTypeId: [{ required: true, message: '水果品种不能为空', trigger: 'blur' }],
+  isRawMaterial: [{ required: true, message: '是否原料不能为空', trigger: 'blur' }],
+  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
 
@@ -88,6 +107,12 @@ const open = async (type: string, id?: number) => {
   dialogTitle.value = t('action.' + type)
   formType.value = type
   resetForm()
+  // 加载水果品种下拉选项（失败不阻塞弹窗）
+  try {
+    fruitTypeOptions.value = await TypeApi.getTypeSimpleList()
+  } catch {
+    fruitTypeOptions.value = []
+  }
   // 修改时，设置数据
   if (id) {
     formLoading.value = true

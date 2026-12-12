@@ -8,37 +8,51 @@
       :inline="true"
       label-width="68px"
     >
-      <el-form-item label="水果品种编号（fruit_type.id）" prop="fruitTypeId">
-        <el-input
+      <el-form-item label="水果品种" prop="fruitTypeId">
+        <el-select
           v-model="queryParams.fruitTypeId"
-          placeholder="请输入水果品种编号（fruit_type.id）"
+          placeholder="请选择水果品种"
+          filterable
           clearable
-          @keyup.enter="handleQuery"
           class="!w-240px"
-        />
+        >
+          <el-option
+            v-for="item in fruitTypeOptions"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
+        </el-select>
       </el-form-item>
-      <el-form-item label="工序编号（fruit_process_type.id）" prop="processTypeId">
-        <el-input
+      <el-form-item label="工序" prop="processTypeId">
+        <el-select
           v-model="queryParams.processTypeId"
-          placeholder="请输入工序编号（fruit_process_type.id）"
+          placeholder="请选择工序"
+          filterable
           clearable
-          @keyup.enter="handleQuery"
           class="!w-240px"
-        />
+        >
+          <el-option
+            v-for="item in processTypeOptions"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
+        </el-select>
       </el-form-item>
-      <el-form-item label="默认单价（元/kg，DECIMAL(12,4)）" prop="unitPrice">
+      <el-form-item label="默认单价（元/kg）" prop="unitPrice">
         <el-input
           v-model="queryParams.unitPrice"
-          placeholder="请输入默认单价（元/kg，DECIMAL(12,4)）"
+          placeholder="请输入默认单价（元/kg）"
           clearable
           @keyup.enter="handleQuery"
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-select
           v-model="queryParams.status"
-          placeholder="请选择状态（0开启 1停用）"
+          placeholder="请选择状态"
           clearable
           class="!w-240px"
         >
@@ -49,15 +63,6 @@
             :value="dict.value"
           />
         </el-select>
-      </el-form-item>
-      <el-form-item label="备注" prop="remark">
-        <el-input
-          v-model="queryParams.remark"
-          placeholder="请输入备注"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
       </el-form-item>
       <el-form-item label="创建时间" prop="createTime">
         <el-date-picker
@@ -115,10 +120,14 @@
     >
     <el-table-column type="selection" width="55" />
       <el-table-column label="编号" align="center" prop="id" />
-      <el-table-column label="水果品种编号（fruit_type.id）" align="center" prop="fruitTypeId" />
-      <el-table-column label="工序编号（fruit_process_type.id）" align="center" prop="processTypeId" />
-      <el-table-column label="默认单价（元/kg，DECIMAL(12,4)）" align="center" prop="unitPrice" />
-      <el-table-column label="状态（0开启 1停用）" align="center" prop="status">
+      <el-table-column label="水果品种" align="center" prop="fruitTypeId">
+        <template #default="scope">{{ nameOf(fruitTypeMap, scope.row.fruitTypeId) }}</template>
+      </el-table-column>
+      <el-table-column label="工序" align="center" prop="processTypeId">
+        <template #default="scope">{{ nameOf(processTypeMap, scope.row.processTypeId) }}</template>
+      </el-table-column>
+      <el-table-column label="默认单价（元/kg）" align="center" prop="unitPrice" />
+      <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
         </template>
@@ -171,6 +180,8 @@ import { isEmpty } from '@/utils/is'
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
 import { PieceworkPriceApi, PieceworkPrice } from '@/api/fruit/piecework-price'
+import { TypeApi } from '@/api/fruit/fruit-type'
+import { ProcessTypeApi } from '@/api/fruit/process-type'
 import PieceworkPriceForm from './PieceworkPriceForm.vue'
 
 /** 计件默认单价 列表 */
@@ -182,6 +193,13 @@ const { t } = useI18n() // 国际化
 const loading = ref(true) // 列表的加载中
 const list = ref<PieceworkPrice[]>([]) // 列表的数据
 const total = ref(0) // 列表的总页数
+const fruitTypeOptions = ref<any[]>([]) // 水果品种下拉选项
+const processTypeOptions = ref<any[]>([]) // 工序下拉选项
+const fruitTypeMap = ref<Map<number, string>>(new Map()) // 品种 id→名称映射（列表渲染）
+const processTypeMap = ref<Map<number, string>>(new Map()) // 工序 id→名称映射（列表渲染）
+// 名称映射兜底：选项加载前或 id 未命中时显示原值
+const nameOf = (map: Map<number, string>, id: number) => map.get(id) ?? String(id ?? '')
+
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -189,7 +207,6 @@ const queryParams = reactive({
   processTypeId: undefined,
   unitPrice: undefined,
   status: undefined,
-  remark: undefined,
   createTime: []
 })
 const queryFormRef = ref() // 搜索的表单
@@ -273,5 +290,18 @@ const handleExport = async () => {
 /** 初始化 **/
 onMounted(() => {
   getList()
+  // 加载下拉选项与名称映射（仅显示开启项）
+  TypeApi.getTypeSimpleList()
+    .then((list) => {
+      fruitTypeOptions.value = list
+      fruitTypeMap.value = new Map(list.map((item) => [item.id, item.name]))
+    })
+    .catch(() => {})
+  ProcessTypeApi.getProcessTypeSimpleList()
+    .then((list) => {
+      processTypeOptions.value = list
+      processTypeMap.value = new Map(list.map((item) => [item.id, item.name]))
+    })
+    .catch(() => {})
 })
 </script>

@@ -10,16 +10,16 @@
       <el-form-item label="账户编码" prop="code">
         <el-input v-model="formData.code" placeholder="请输入账户编码" />
       </el-form-item>
-      <el-form-item label="账户名称（如 现金/微信/工行尾号1234）" prop="name">
-        <el-input v-model="formData.name" placeholder="请输入账户名称（如 现金/微信/工行尾号1234）" />
+      <el-form-item label="账户名称" prop="name">
+        <el-input v-model="formData.name" placeholder="请输入账户名称" />
       </el-form-item>
-      <el-form-item label="账号/卡号（可空）" prop="accountNo">
-        <el-input v-model="formData.accountNo" placeholder="请输入账号/卡号（可空）" />
+      <el-form-item label="账号/卡号" prop="accountNo">
+        <el-input v-model="formData.accountNo" placeholder="请输入账号/卡号" />
       </el-form-item>
       <el-form-item label="显示顺序" prop="sort">
         <el-input v-model="formData.sort" placeholder="请输入显示顺序" />
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
@@ -65,9 +65,9 @@ const formData = ref({
 })
 const formRules = reactive({
   code: [{ required: true, message: '账户编码不能为空', trigger: 'blur' }],
-  name: [{ required: true, message: '账户名称（如 现金/微信/工行尾号1234）不能为空', trigger: 'blur' }],
+  name: [{ required: true, message: '账户名称不能为空', trigger: 'blur' }],
   sort: [{ required: true, message: '显示顺序不能为空', trigger: 'blur' }],
-  status: [{ required: true, message: '状态（0开启 1停用）不能为空', trigger: 'blur' }]
+  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
 

@@ -44,10 +44,10 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-select
           v-model="queryParams.status"
-          placeholder="请选择状态（0开启 1停用）"
+          placeholder="请选择状态"
           clearable
           class="!w-240px"
         >
@@ -58,15 +58,6 @@
             :value="dict.value"
           />
         </el-select>
-      </el-form-item>
-      <el-form-item label="备注" prop="remark">
-        <el-input
-          v-model="queryParams.remark"
-          placeholder="请输入备注"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
       </el-form-item>
       <el-form-item label="创建时间" prop="createTime">
         <el-date-picker
@@ -128,7 +119,7 @@
       <el-table-column label="供应商名称" align="center" prop="name" />
       <el-table-column label="联系人" align="center" prop="contactName" />
       <el-table-column label="联系电话" align="center" prop="contactMobile" />
-      <el-table-column label="状态（0开启 1停用）" align="center" prop="status">
+      <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
         </template>
@@ -200,7 +191,6 @@ const queryParams = reactive({
   contactName: undefined,
   contactMobile: undefined,
   status: undefined,
-  remark: undefined,
   createTime: []
 })
 const queryFormRef = ref() // 搜索的表单

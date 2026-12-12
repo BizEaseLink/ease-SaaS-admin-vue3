@@ -7,11 +7,37 @@
       label-width="100px"
       v-loading="formLoading"
     >
-      <el-form-item label="水果品种编号（fruit_type.id）" prop="fruitTypeId">
-        <el-input v-model="formData.fruitTypeId" placeholder="请输入水果品种编号（fruit_type.id）" />
+      <el-form-item label="水果品种" prop="fruitTypeId">
+        <el-select
+          v-model="formData.fruitTypeId"
+          placeholder="请选择水果品种"
+          filterable
+          clearable
+          class="!w-240px"
+        >
+          <el-option
+            v-for="item in fruitTypeOptions"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
+        </el-select>
       </el-form-item>
-      <el-form-item label="工序编号（fruit_process_type.id）" prop="processTypeId">
-        <el-input v-model="formData.processTypeId" placeholder="请输入工序编号（fruit_process_type.id）" />
+      <el-form-item label="工序" prop="processTypeId">
+        <el-select
+          v-model="formData.processTypeId"
+          placeholder="请选择工序"
+          filterable
+          clearable
+          class="!w-240px"
+        >
+          <el-option
+            v-for="item in processTypeOptions"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
+        </el-select>
       </el-form-item>
       <el-form-item label="默认单价（元/kg）" prop="unitPrice">
         <el-input-number
@@ -24,7 +50,7 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
@@ -48,6 +74,8 @@
 <script setup lang="ts">
 import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { PieceworkPriceApi, PieceworkPrice } from '@/api/fruit/piecework-price'
+import { TypeApi } from '@/api/fruit/fruit-type'
+import { ProcessTypeApi } from '@/api/fruit/process-type'
 
 /** 计件默认单价 表单 */
 defineOptions({ name: 'PieceworkPriceForm' })
@@ -59,6 +87,8 @@ const dialogVisible = ref(false) // 弹窗的是否展示
 const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
+const fruitTypeOptions = ref<any[]>([]) // 水果品种下拉选项
+const processTypeOptions = ref<any[]>([]) // 工序下拉选项
 const formData = ref({
   id: undefined,
   fruitTypeId: undefined,
@@ -68,8 +98,8 @@ const formData = ref({
   remark: undefined
 })
 const formRules = reactive({
-  fruitTypeId: [{ required: true, message: '水果品种编号（fruit_type.id）不能为空', trigger: 'blur' }],
-  processTypeId: [{ required: true, message: '工序编号（fruit_process_type.id）不能为空', trigger: 'blur' }],
+  fruitTypeId: [{ required: true, message: '水果品种不能为空', trigger: 'blur' }],
+  processTypeId: [{ required: true, message: '工序不能为空', trigger: 'blur' }],
   unitPrice: [
     { required: true, message: '默认单价（元/kg）不能为空', trigger: 'blur' },
     {
@@ -83,7 +113,7 @@ const formRules = reactive({
       trigger: 'blur'
     }
   ],
-  status: [{ required: true, message: '状态（0开启 1停用）不能为空', trigger: 'blur' }]
+  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
 
@@ -93,6 +123,14 @@ const open = async (type: string, id?: number) => {
   dialogTitle.value = t('action.' + type)
   formType.value = type
   resetForm()
+  // 加载下拉选项（失败不阻塞弹窗）
+  try {
+    fruitTypeOptions.value = await TypeApi.getTypeSimpleList()
+    processTypeOptions.value = await ProcessTypeApi.getProcessTypeSimpleList()
+  } catch {
+    fruitTypeOptions.value = []
+    processTypeOptions.value = []
+  }
   // 修改时，设置数据
   if (id) {
     formLoading.value = true

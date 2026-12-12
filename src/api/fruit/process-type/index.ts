@@ -45,5 +45,9 @@ export const ProcessTypeApi = {
   // 导出工序字典 Excel
   exportProcessType: async (params) => {
     return await request.download({ url: `/fruit/process-type/export-excel`, params })
-  }
+  },
+  // 下拉选项（联动下拉/名称列映射用；后端返回 { id, code, name, ... }）
+  getProcessTypeSimpleList: async () => {
+    return await request.get({ url: `/fruit/process-type/simple-list` })
+  },
 }

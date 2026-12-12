@@ -45,5 +45,9 @@ export const WarehouseApi = {
   // 导出仓库 Excel
   exportWarehouse: async (params) => {
     return await request.download({ url: `/fruit/warehouse/export-excel`, params })
-  }
+  },
+  // 下拉选项（联动下拉/名称列映射用；后端返回 { id, code, name, ... }）
+  getWarehouseSimpleList: async () => {
+    return await request.get({ url: `/fruit/warehouse/simple-list` })
+  },
 }

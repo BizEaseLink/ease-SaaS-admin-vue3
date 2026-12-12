@@ -19,7 +19,7 @@
       <el-form-item label="联系电话" prop="contactMobile">
         <el-input v-model="formData.contactMobile" placeholder="请输入联系电话" />
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
@@ -66,7 +66,7 @@ const formData = ref({
 const formRules = reactive({
   code: [{ required: true, message: '供应商编码不能为空', trigger: 'blur' }],
   name: [{ required: true, message: '供应商名称不能为空', trigger: 'blur' }],
-  status: [{ required: true, message: '状态（0开启 1停用）不能为空', trigger: 'blur' }]
+  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
 

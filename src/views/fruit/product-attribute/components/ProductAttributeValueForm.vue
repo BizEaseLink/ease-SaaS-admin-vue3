@@ -9,10 +9,10 @@
   >
     <el-table :data="formData" class="-mt-10px">
       <el-table-column label="序号" type="index" width="100" />
-       <el-table-column label="属性值（如果丁/8mm/AAA/10kg）" min-width="150">
+       <el-table-column label="属性值" min-width="150">
         <template #default="{ row, $index }">
           <el-form-item :prop="`${$index}.value`" :rules="formRules.value" class="mb-0px!">
-            <el-input v-model="row.value" placeholder="请输入属性值（如果丁/8mm/AAA/10kg）" />
+            <el-input v-model="row.value" placeholder="请输入属性值" />
           </el-form-item>
         </template>
       </el-table-column>
@@ -23,7 +23,7 @@
           </el-form-item>
         </template>
       </el-table-column>
-      <el-table-column label="状态（0开启 1停用）" min-width="150">
+      <el-table-column label="状态" min-width="150">
         <template #default="{ row, $index }">
           <el-form-item :prop="`${$index}.status`" :rules="formRules.status" class="mb-0px!">
             <el-radio-group v-model="row.status">
@@ -62,15 +62,15 @@ import type { FormRules } from 'element-plus'
 import { ProductAttributeApi } from '@/api/fruit/product-attribute'
 
 const props = defineProps<{
-  attributeId?: number // 属性编号（fruit_product_attribute.id）（主表的关联字段）
+  attributeId?: number // 属性编号（主表关联字段）
 }>()
 const formLoading = ref(false) // 表单的加载中
 const formData = ref<any[]>([])
 const formRules = reactive<FormRules>({
-  attributeId: [{ required: true, message: '属性编号（fruit_product_attribute.id）不能为空', trigger: 'blur' }],
-  value: [{ required: true, message: '属性值（如果丁/8mm/AAA/10kg）不能为空', trigger: 'blur' }],
+  attributeId: [{ required: true, message: '属性编号不能为空', trigger: 'blur' }],
+  value: [{ required: true, message: '属性值不能为空', trigger: 'blur' }],
   sort: [{ required: true, message: '显示顺序不能为空', trigger: 'blur' }],
-  status: [{ required: true, message: '状态（0开启 1停用）不能为空', trigger: 'blur' }]
+  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
 
@@ -101,7 +101,7 @@ const handleAdd = () => {
     attributeId: undefined,
     value: undefined,
     sort: undefined,
-    status: undefined,
+    status: 0,
     remark: undefined
   }
   row.attributeId = props.attributeId as any

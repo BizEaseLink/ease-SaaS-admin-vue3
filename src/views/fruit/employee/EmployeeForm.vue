@@ -16,7 +16,7 @@
       <el-form-item label="手机号" prop="mobile">
         <el-input v-model="formData.mobile" placeholder="请输入手机号" />
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用；停用不影响历史工资）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
@@ -62,7 +62,7 @@ const formData = ref({
 const formRules = reactive({
   code: [{ required: true, message: '员工编码不能为空', trigger: 'blur' }],
   name: [{ required: true, message: '员工姓名不能为空', trigger: 'blur' }],
-  status: [{ required: true, message: '状态（0开启 1停用；停用不影响历史工资）不能为空', trigger: 'blur' }]
+  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
 

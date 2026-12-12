@@ -10,13 +10,13 @@
       <el-form-item label="属性编码" prop="code">
         <el-input v-model="formData.code" placeholder="请输入属性编码" />
       </el-form-item>
-      <el-form-item label="属性名称（如 形态/规格/等级/包装）" prop="name">
-        <el-input v-model="formData.name" placeholder="请输入属性名称（如 形态/规格/等级/包装）" />
+      <el-form-item label="属性名称" prop="name">
+        <el-input v-model="formData.name" placeholder="请输入属性名称" />
       </el-form-item>
       <el-form-item label="显示顺序" prop="sort">
         <el-input v-model="formData.sort" placeholder="请输入显示顺序" />
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
@@ -68,9 +68,9 @@ const formData = ref({
 })
 const formRules = reactive({
   code: [{ required: true, message: '属性编码不能为空', trigger: 'blur' }],
-  name: [{ required: true, message: '属性名称（如 形态/规格/等级/包装）不能为空', trigger: 'blur' }],
+  name: [{ required: true, message: '属性名称不能为空', trigger: 'blur' }],
   sort: [{ required: true, message: '显示顺序不能为空', trigger: 'blur' }],
-  status: [{ required: true, message: '状态（0开启 1停用）不能为空', trigger: 'blur' }]
+  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
 

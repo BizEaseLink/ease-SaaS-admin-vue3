@@ -45,5 +45,9 @@ export const TypeApi = {
   // 导出水果品种 Excel
   exportType: async (params) => {
     return await request.download({ url: `/fruit/fruit-type/export-excel`, params })
-  }
+  },
+  // 下拉选项（联动下拉/名称列映射用；后端返回 { id, code, name, ... }）
+  getTypeSimpleList: async () => {
+    return await request.get({ url: `/fruit/fruit-type/simple-list` })
+  },
 }

@@ -17,37 +17,28 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="账户名称（如 现金/微信/工行尾号1234）" prop="name">
+      <el-form-item label="账户名称" prop="name">
         <el-input
           v-model="queryParams.name"
-          placeholder="请输入账户名称（如 现金/微信/工行尾号1234）"
+          placeholder="请输入账户名称"
           clearable
           @keyup.enter="handleQuery"
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="账号/卡号（可空）" prop="accountNo">
+      <el-form-item label="账号/卡号" prop="accountNo">
         <el-input
           v-model="queryParams.accountNo"
-          placeholder="请输入账号/卡号（可空）"
+          placeholder="请输入账号/卡号"
           clearable
           @keyup.enter="handleQuery"
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="显示顺序" prop="sort">
-        <el-input
-          v-model="queryParams.sort"
-          placeholder="请输入显示顺序"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-select
           v-model="queryParams.status"
-          placeholder="请选择状态（0开启 1停用）"
+          placeholder="请选择状态"
           clearable
           class="!w-240px"
         >
@@ -58,15 +49,6 @@
             :value="dict.value"
           />
         </el-select>
-      </el-form-item>
-      <el-form-item label="备注" prop="remark">
-        <el-input
-          v-model="queryParams.remark"
-          placeholder="请输入备注"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
       </el-form-item>
       <el-form-item label="创建时间" prop="createTime">
         <el-date-picker
@@ -125,10 +107,10 @@
     <el-table-column type="selection" width="55" />
       <el-table-column label="编号" align="center" prop="id" />
       <el-table-column label="账户编码" align="center" prop="code" />
-      <el-table-column label="账户名称（如 现金/微信/工行尾号1234）" align="center" prop="name" />
-      <el-table-column label="账号/卡号（可空）" align="center" prop="accountNo" />
+      <el-table-column label="账户名称" align="center" prop="name" />
+      <el-table-column label="账号/卡号" align="center" prop="accountNo" />
       <el-table-column label="显示顺序" align="center" prop="sort" />
-      <el-table-column label="状态（0开启 1停用）" align="center" prop="status">
+      <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
         </template>
@@ -198,9 +180,7 @@ const queryParams = reactive({
   code: undefined,
   name: undefined,
   accountNo: undefined,
-  sort: undefined,
   status: undefined,
-  remark: undefined,
   createTime: []
 })
 const queryFormRef = ref() // 搜索的表单

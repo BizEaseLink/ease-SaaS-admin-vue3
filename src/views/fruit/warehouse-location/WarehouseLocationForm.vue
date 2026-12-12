@@ -7,19 +7,32 @@
       label-width="100px"
       v-loading="formLoading"
     >
-      <el-form-item label="仓库编号（fruit_warehouse.id）" prop="warehouseId">
-        <el-input v-model="formData.warehouseId" placeholder="请输入仓库编号（fruit_warehouse.id）" />
+      <el-form-item label="仓库" prop="warehouseId">
+        <el-select
+          v-model="formData.warehouseId"
+          placeholder="请选择仓库"
+          filterable
+          clearable
+          class="!w-240px"
+        >
+          <el-option
+            v-for="item in warehouseOptions"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
+        </el-select>
       </el-form-item>
-      <el-form-item label="库位编码（仓库内唯一）" prop="code">
-        <el-input v-model="formData.code" placeholder="请输入库位编码（仓库内唯一）" />
+      <el-form-item label="库位编码" prop="code">
+        <el-input v-model="formData.code" placeholder="请输入库位编码" />
       </el-form-item>
-      <el-form-item label="库位名称（如 一号冰库 A 区）" prop="name">
-        <el-input v-model="formData.name" placeholder="请输入库位名称（如 一号冰库 A 区）" />
+      <el-form-item label="库位名称" prop="name">
+        <el-input v-model="formData.name" placeholder="请输入库位名称" />
       </el-form-item>
       <el-form-item label="显示顺序" prop="sort">
         <el-input v-model="formData.sort" placeholder="请输入显示顺序" />
       </el-form-item>
-      <el-form-item label="状态（0开启 1停用）" prop="status">
+      <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
@@ -43,6 +56,7 @@
 <script setup lang="ts">
 import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { WarehouseLocationApi, WarehouseLocation } from '@/api/fruit/warehouse-location'
+import { WarehouseApi } from '@/api/fruit/warehouse'
 
 /** 库位/冰库分区 表单 */
 defineOptions({ name: 'WarehouseLocationForm' })
@@ -54,6 +68,7 @@ const dialogVisible = ref(false) // 弹窗的是否展示
 const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
+const warehouseOptions = ref<any[]>([]) // 仓库下拉选项
 const formData = ref({
   id: undefined,
   warehouseId: undefined,
@@ -64,11 +79,11 @@ const formData = ref({
   remark: undefined
 })
 const formRules = reactive({
-  warehouseId: [{ required: true, message: '仓库编号（fruit_warehouse.id）不能为空', trigger: 'blur' }],
-  code: [{ required: true, message: '库位编码（仓库内唯一）不能为空', trigger: 'blur' }],
-  name: [{ required: true, message: '库位名称（如 一号冰库 A 区）不能为空', trigger: 'blur' }],
+  warehouseId: [{ required: true, message: '仓库不能为空', trigger: 'blur' }],
+  code: [{ required: true, message: '库位编码不能为空', trigger: 'blur' }],
+  name: [{ required: true, message: '库位名称不能为空', trigger: 'blur' }],
   sort: [{ required: true, message: '显示顺序不能为空', trigger: 'blur' }],
-  status: [{ required: true, message: '状态（0开启 1停用）不能为空', trigger: 'blur' }]
+  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
 
@@ -78,6 +93,12 @@ const open = async (type: string, id?: number) => {
   dialogTitle.value = t('action.' + type)
   formType.value = type
   resetForm()
+  // 加载仓库下拉选项（失败不阻塞弹窗）
+  try {
+    warehouseOptions.value = await WarehouseApi.getWarehouseSimpleList()
+  } catch {
+    warehouseOptions.value = []
+  }
   // 修改时，设置数据
   if (id) {
     formLoading.value = true
