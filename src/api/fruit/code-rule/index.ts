@@ -12,6 +12,7 @@ export interface CodeRule {
   lastResetKey?: string // 上次重置周期键
   isSystem?: boolean // 是否内置（内置不可删）
   status?: number // 状态（0开启 1停用）
+  remark?: string // 备注（说明编码用途与使用场景）
   createTime?: number // 创建时间
 }
 

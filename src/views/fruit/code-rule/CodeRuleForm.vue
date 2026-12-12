@@ -41,6 +41,14 @@
       <el-form-item label="实时预览" prop="preview">
         <el-input :model-value="preview" readonly placeholder="按当前规则生成的下一个编码示例" />
       </el-form-item>
+      <el-form-item label="备注" prop="remark">
+        <el-input
+          v-model="formData.remark"
+          type="textarea"
+          :rows="2"
+          placeholder="说明该编码的用途与使用场景，如：供应商编码，新增供应商不填则自动生成"
+        />
+      </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
@@ -82,7 +90,8 @@ const formData = ref({
   template: undefined,
   snType: undefined,
   snLength: undefined,
-  status: undefined
+  status: undefined,
+  remark: undefined
 })
 const formRules = reactive({
   bizType: [{ required: true, message: '业务类型不能为空', trigger: 'blur' }],
@@ -125,7 +134,8 @@ const open = async (type: string, id?: number) => {
         template: data.template,
         snType: data.snType,
         snLength: data.snLength,
-        status: data.status
+        status: data.status,
+        remark: data.remark
       }
       // 预览需要当前序号
       currentSn.value = data.currentSn ?? 0
@@ -172,7 +182,8 @@ const resetForm = () => {
     template: undefined,
     snType: undefined,
     snLength: undefined,
-    status: undefined
+    status: undefined,
+    remark: undefined
   }
   currentSn.value = 0
   isSystem.value = false

@@ -60,7 +60,6 @@ const formData = ref({
   remark: undefined
 })
 const formRules = reactive({
-  code: [{ required: true, message: '仓库编码不能为空', trigger: 'blur' }],
   name: [{ required: true, message: '仓库名称不能为空', trigger: 'blur' }],
   sort: [{ required: true, message: '显示顺序不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]

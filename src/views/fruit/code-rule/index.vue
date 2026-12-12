@@ -64,6 +64,7 @@
       </el-table-column>
       <el-table-column label="流水号位数" align="center" prop="snLength" />
       <el-table-column label="当前序号" align="center" prop="currentSn" />
+      <el-table-column label="备注" align="center" prop="remark" show-overflow-tooltip />
       <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />

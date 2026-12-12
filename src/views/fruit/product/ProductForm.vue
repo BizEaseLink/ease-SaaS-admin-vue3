@@ -116,7 +116,6 @@ const formData = ref({
   remark: undefined
 })
 const formRules = reactive({
-  code: [{ required: true, message: '产品编码不能为空', trigger: 'blur' }],
   name: [{ required: true, message: '产品名称不能为空', trigger: 'blur' }],
   fruitTypeId: [{ required: true, message: '水果品种不能为空', trigger: 'blur' }],
   isRawMaterial: [{ required: true, message: '是否原料不能为空', trigger: 'blur' }],

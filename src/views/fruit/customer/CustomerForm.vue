@@ -68,7 +68,6 @@ const formData = ref({
   remark: undefined
 })
 const formRules = reactive({
-  code: [{ required: true, message: '客户编码不能为空', trigger: 'blur' }],
   name: [{ required: true, message: '客户名称不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })

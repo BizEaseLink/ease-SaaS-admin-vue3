@@ -66,7 +66,6 @@ const formData = ref({
   remark: undefined
 })
 const formRules = reactive({
-  code: [{ required: true, message: '品种编码不能为空', trigger: 'blur' }],
   name: [{ required: true, message: '品种名称不能为空', trigger: 'blur' }],
   batchIntervalDays: [{ required: true, message: '批次间隔天数不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
