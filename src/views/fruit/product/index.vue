@@ -8,7 +8,7 @@
       :inline="true"
       label-width="68px"
     >
-      <el-form-item label="产品编码" prop="code">
+      <el-form-item label="产品编码" prop="code" class="!w-240px">
         <el-input
           v-model="queryParams.code"
           placeholder="请输入产品编码"
@@ -17,7 +17,7 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="产品名称" prop="name">
+      <el-form-item label="产品名称" prop="name" class="!w-240px">
         <el-input
           v-model="queryParams.name"
           placeholder="请输入产品名称"
@@ -26,7 +26,7 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="水果品种" prop="fruitTypeId">
+      <el-form-item label="水果品种" prop="fruitTypeId" class="!w-240px">
         <el-select
           v-model="queryParams.fruitTypeId"
           placeholder="请选择水果品种"
@@ -42,7 +42,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="属性值组合" prop="attrValueIds">
+      <el-form-item label="属性值组合" prop="attrValueIds" class="!w-240px">
         <el-select
           v-model="attrValueIdsFilter"
           multiple
@@ -66,7 +66,7 @@
           </el-option-group>
         </el-select>
       </el-form-item>
-      <el-form-item label="计量单位" prop="unit">
+      <el-form-item label="计量单位" prop="unit" class="!w-240px">
         <el-input
           v-model="queryParams.unit"
           placeholder="请输入计量单位"
@@ -75,7 +75,7 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="是否原料" prop="isRawMaterial">
+      <el-form-item label="是否原料" prop="isRawMaterial" class="!w-240px">
         <el-select
           v-model="queryParams.isRawMaterial"
           placeholder="请选择是否原料"
@@ -86,7 +86,7 @@
           <el-option label="成品" :value="0" />
         </el-select>
       </el-form-item>
-      <el-form-item label="状态" prop="status">
+      <el-form-item label="状态" prop="status" class="!w-240px">
         <el-select
           v-model="queryParams.status"
           placeholder="请选择状态"
@@ -101,7 +101,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="创建时间" prop="createTime">
+      <el-form-item label="创建时间" prop="createTime" class="!w-240px">
         <el-date-picker
           v-model="queryParams.createTime"
           value-format="YYYY-MM-DD HH:mm:ss"
@@ -112,7 +112,7 @@
           class="!w-220px"
         />
       </el-form-item>
-      <el-form-item>
+      <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
         <el-button

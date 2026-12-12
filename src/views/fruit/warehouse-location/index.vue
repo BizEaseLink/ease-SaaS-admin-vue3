@@ -8,7 +8,7 @@
       :inline="true"
       label-width="68px"
     >
-      <el-form-item label="仓库" prop="warehouseId">
+      <el-form-item label="仓库" prop="warehouseId" class="!w-240px">
         <el-select
           v-model="queryParams.warehouseId"
           placeholder="请选择仓库"
@@ -24,7 +24,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="库位编码" prop="code">
+      <el-form-item label="库位编码" prop="code" class="!w-240px">
         <el-input
           v-model="queryParams.code"
           placeholder="请输入库位编码"
@@ -33,7 +33,7 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="库位名称" prop="name">
+      <el-form-item label="库位名称" prop="name" class="!w-240px">
         <el-input
           v-model="queryParams.name"
           placeholder="请输入库位名称"
@@ -42,7 +42,7 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="状态" prop="status">
+      <el-form-item label="状态" prop="status" class="!w-240px">
         <el-select
           v-model="queryParams.status"
           placeholder="请选择状态"
@@ -57,7 +57,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="创建时间" prop="createTime">
+      <el-form-item label="创建时间" prop="createTime" class="!w-240px">
         <el-date-picker
           v-model="queryParams.createTime"
           value-format="YYYY-MM-DD HH:mm:ss"
@@ -68,7 +68,7 @@
           class="!w-220px"
         />
       </el-form-item>
-      <el-form-item>
+      <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
         <el-button

@@ -8,7 +8,7 @@
       v-loading="formLoading"
     >
       <el-form-item label="工序编码" prop="code">
-        <el-input v-model="formData.code" placeholder="请输入工序编码" />
+        <el-input v-model="formData.code" placeholder="请输入工序编码（不填则按编码规则自动生成）" />
       </el-form-item>
       <el-form-item label="工序名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入工序名称" />

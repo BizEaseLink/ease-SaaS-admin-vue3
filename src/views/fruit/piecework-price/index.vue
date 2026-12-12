@@ -8,7 +8,7 @@
       :inline="true"
       label-width="68px"
     >
-      <el-form-item label="水果品种" prop="fruitTypeId">
+      <el-form-item label="水果品种" prop="fruitTypeId" class="!w-240px">
         <el-select
           v-model="queryParams.fruitTypeId"
           placeholder="请选择水果品种"
@@ -24,7 +24,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="工序" prop="processTypeId">
+      <el-form-item label="工序" prop="processTypeId" class="!w-240px">
         <el-select
           v-model="queryParams.processTypeId"
           placeholder="请选择工序"
@@ -40,7 +40,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="默认单价（元/kg）" prop="unitPrice">
+      <el-form-item label="默认单价（元/kg）" prop="unitPrice" class="!w-240px">
         <el-input
           v-model="queryParams.unitPrice"
           placeholder="请输入默认单价（元/kg）"
@@ -49,7 +49,7 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="状态" prop="status">
+      <el-form-item label="状态" prop="status" class="!w-240px">
         <el-select
           v-model="queryParams.status"
           placeholder="请选择状态"
@@ -64,7 +64,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="创建时间" prop="createTime">
+      <el-form-item label="创建时间" prop="createTime" class="!w-240px">
         <el-date-picker
           v-model="queryParams.createTime"
           value-format="YYYY-MM-DD HH:mm:ss"
@@ -75,7 +75,7 @@
           class="!w-220px"
         />
       </el-form-item>
-      <el-form-item>
+      <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
         <el-button
