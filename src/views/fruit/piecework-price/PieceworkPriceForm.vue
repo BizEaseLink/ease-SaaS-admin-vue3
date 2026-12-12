@@ -13,8 +13,16 @@
       <el-form-item label="工序编号（fruit_process_type.id）" prop="processTypeId">
         <el-input v-model="formData.processTypeId" placeholder="请输入工序编号（fruit_process_type.id）" />
       </el-form-item>
-      <el-form-item label="默认单价（元/kg，DECIMAL(12,4)）" prop="unitPrice">
-        <el-input v-model="formData.unitPrice" placeholder="请输入默认单价（元/kg，DECIMAL(12,4)）" />
+      <el-form-item label="默认单价（元/kg）" prop="unitPrice">
+        <el-input-number
+          v-model="formData.unitPrice"
+          :min="0"
+          :max="9999.9999"
+          :precision="4"
+          :step="0.1"
+          placeholder="请输入默认单价（元/kg）"
+          class="!w-240px"
+        />
       </el-form-item>
       <el-form-item label="状态（0开启 1停用）" prop="status">
         <el-radio-group v-model="formData.status">
@@ -62,7 +70,19 @@ const formData = ref({
 const formRules = reactive({
   fruitTypeId: [{ required: true, message: '水果品种编号（fruit_type.id）不能为空', trigger: 'blur' }],
   processTypeId: [{ required: true, message: '工序编号（fruit_process_type.id）不能为空', trigger: 'blur' }],
-  unitPrice: [{ required: true, message: '默认单价（元/kg，DECIMAL(12,4)）不能为空', trigger: 'blur' }],
+  unitPrice: [
+    { required: true, message: '默认单价（元/kg）不能为空', trigger: 'blur' },
+    {
+      validator: (rule, value, callback) => {
+        if (value !== undefined && value !== null && value <= 0) {
+          callback(new Error('默认单价必须大于 0'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur'
+    }
+  ],
   status: [{ required: true, message: '状态（0开启 1停用）不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
