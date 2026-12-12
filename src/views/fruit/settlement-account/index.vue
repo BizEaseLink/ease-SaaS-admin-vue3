@@ -29,7 +29,7 @@
       <el-form-item label="账号卡号" prop="accountNo" class="!w-240px">
         <el-input
           v-model="queryParams.accountNo"
-          placeholder="请输入账号/卡号"
+          placeholder="请输入账号卡号"
           clearable
           @keyup.enter="handleQuery"
           class="!w-240px"
