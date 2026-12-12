@@ -1,0 +1,357 @@
+<template>
+  <el-dialog v-model="visible" :title="dialogTitle" width="820px" destroy-on-close>
+    <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+      <el-form-item label="供应商" prop="supplierId">
+        <el-select v-model="form.supplierId" placeholder="请选择供应商" filterable class="!w-240px">
+          <el-option v-for="s in supplierOptions" :key="s.id" :label="s.name" :value="s.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="生产批次" prop="productionBatchId">
+        <el-select
+          v-model="form.productionBatchId"
+          placeholder="请选择生产批次"
+          filterable
+          class="!w-240px"
+        >
+          <el-option v-for="b in batchOptions" :key="b.id" :label="b.batchNo" :value="b.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="入库仓库" prop="warehouseId">
+        <el-select v-model="form.warehouseId" placeholder="请选择入库仓库" filterable class="!w-240px">
+          <el-option v-for="w in warehouseOptions" :key="w.id" :label="w.name" :value="w.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="验收日期" prop="receiptDate">
+        <el-date-picker
+          v-model="form.receiptDate"
+          type="date"
+          value-format="YYYY-MM-DD"
+          placeholder="选择验收日期"
+        />
+      </el-form-item>
+
+      <!-- 明细：每行同品种，多品种拆单（LOW-5） -->
+      <div class="receipt-items-tip">每张验收单限一个品种，一次到货多品种请拆单。</div>
+      <el-form-item
+        v-for="(item, index) in form.items"
+        :key="index"
+        :label="`明细 ${index + 1}`"
+        :prop="`items.${index}`"
+      >
+        <div class="receipt-item-row">
+          <el-select v-model="item.fruitTypeId" placeholder="品种" filterable class="!w-130px" @change="onFruitTypeChange(item)">
+            <el-option v-for="f in fruitTypeOptions" :key="f.id" :label="f.name" :value="f.id" />
+          </el-select>
+          <el-select v-model="item.productId" placeholder="原料SKU" filterable class="!w-140px">
+            <el-option
+              v-for="p in productOptionsOf(item.fruitTypeId)"
+              :key="p.id"
+              :label="p.name"
+              :value="p.id"
+            />
+          </el-select>
+          <el-input-number
+            v-model="item.supplierWeight"
+            :precision="3"
+            :min="0.001"
+            :step="1"
+            placeholder="到货重"
+            class="!w-120px"
+            @change="onDeductionByWeight(item)"
+          />
+          <el-input-number
+            v-model="item.deductionRate"
+            :precision="5"
+            :min="0"
+            :step="0.01"
+            placeholder="扣减比例"
+            class="!w-110px"
+            @change="onDeductionByRate(item)"
+          />
+          <el-input-number
+            v-model="item.deductionWeight"
+            :precision="3"
+            :min="0"
+            :step="1"
+            placeholder="扣减重"
+            class="!w-110px"
+            @change="onDeductionByWeight(item)"
+          />
+          <el-input-number
+            v-model="item.unitPrice"
+            :precision="4"
+            :min="0"
+            :step="0.5"
+            placeholder="单价"
+            class="!w-110px"
+          />
+          <span class="receipt-calc">净重 {{ calcAccepted(item) }}</span>
+          <span class="receipt-calc">结算 {{ calcSettlement(item) }}</span>
+          <el-button link type="danger" @click="removeItem(index)">删除</el-button>
+        </div>
+      </el-form-item>
+      <el-form-item>
+        <el-button link type="primary" @click="addItem">+ 添加明细</el-button>
+      </el-form-item>
+
+      <el-form-item label="备注">
+        <el-input v-model="form.remark" type="textarea" :rows="2" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="visible = false">取消</el-button>
+      <el-button
+        type="primary"
+        :loading="submitting"
+        v-hasPermi="[formType === 'update' ? 'fruit:raw-receipt:update' : 'fruit:raw-receipt:create']"
+        @click="handleSubmit"
+      >
+        确定
+      </el-button>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import { RawMaterialReceiptApi, type ReceiptItem, type RawMaterialReceipt } from '@/api/fruit/raw-receipt'
+import { SupplierApi } from '@/api/fruit/supplier'
+import { ProductionBatchApi } from '@/api/fruit/production-batch'
+import { WarehouseApi } from '@/api/fruit/warehouse'
+import { FruitTypeApi } from '@/api/fruit/fruit-type'
+import { ProductApi } from '@/api/fruit/product'
+
+const emit = defineEmits(['success'])
+
+/** 原料验收单表单（FE-2.2，后端 BE-2.3 已就绪） */
+const visible = ref(false)
+const formRef = ref<FormInstance>()
+const dialogTitle = ref('新建验收单')
+const formType = ref<'create' | 'update'>('create')
+const submitting = ref(false)
+
+// 下拉选项
+const supplierOptions = ref<any[]>([])
+const batchOptions = ref<any[]>([])
+const warehouseOptions = ref<any[]>([])
+const fruitTypeOptions = ref<any[]>([])
+const productOptions = ref<any[]>([])
+
+const form = reactive({
+  id: undefined as number | undefined,
+  supplierId: undefined as number | undefined,
+  productionBatchId: undefined as number | undefined,
+  warehouseId: undefined as number | undefined,
+  receiptDate: '',
+  remark: '',
+  items: [] as ReceiptItem[],
+})
+
+const loadOptions = async () => {
+  if (supplierOptions.value.length) return
+  const [suppliers, batches, warehouses, fruitTypes, products] = await Promise.all([
+    SupplierApi.getSupplierSimpleList(),
+    ProductionBatchApi.getProductionBatchPage({ pageNo: 1, pageSize: 100 }),
+    WarehouseApi.getWarehouseSimpleList(),
+    FruitTypeApi.getTypeSimpleList(),
+    ProductApi.getProductSimpleList(),
+  ])
+  supplierOptions.value = suppliers ?? []
+  batchOptions.value = batches?.list ?? []
+  warehouseOptions.value = warehouses ?? []
+  fruitTypeOptions.value = fruitTypes ?? []
+  productOptions.value = products ?? []
+}
+
+const productOptionsOf = (fruitTypeId?: number) => {
+  if (!fruitTypeId) return []
+  return productOptions.value.filter((p) => p.fruitTypeId === fruitTypeId && p.isRawMaterial)
+}
+
+const onFruitTypeChange = (item: ReceiptItem) => {
+  // 换品种后清空已选 SKU（SKU 依赖品种）
+  item.productId = undefined
+}
+
+// 扣减比例 → 扣减重量（到货重 × 比例）
+const onDeductionByRate = (item: ReceiptItem) => {
+  if (item.deductionRate != null && item.supplierWeight) {
+    item.deductionWeight = Number((Number(item.supplierWeight) * Number(item.deductionRate)).toFixed(3))
+  }
+}
+// 扣减重量 → 扣减比例（扣减重 / 到货重）
+const onDeductionByWeight = (item: ReceiptItem) => {
+  if (item.deductionWeight != null && item.supplierWeight) {
+    item.deductionRate = Number((Number(item.deductionWeight) / Number(item.supplierWeight)).toFixed(5))
+  }
+}
+
+// 前端辅助计算（后端重算为准）：净重 = 到货−扣减，结算额 = 净重×单价
+const calcAccepted = (item: ReceiptItem) => {
+  if (!item.supplierWeight || !item.deductionWeight) return '—'
+  const accepted = Number(item.supplierWeight) - Number(item.deductionWeight)
+  return accepted.toFixed(3)
+}
+const calcSettlement = (item: ReceiptItem) => {
+  const accepted = calcAccepted(item)
+  if (accepted === '—' || !item.unitPrice) return '—'
+  return (Number(accepted) * Number(item.unitPrice)).toFixed(2)
+}
+
+const addItem = () => {
+  form.items.push({
+    fruitTypeId: undefined as number | undefined,
+    productId: undefined as number | undefined,
+    supplierWeight: undefined as number | undefined,
+    deductionRate: undefined as number | undefined,
+    deductionWeight: undefined as number | undefined,
+    unitPrice: undefined as number | undefined,
+    deductionReason: '',
+  })
+}
+const removeItem = (index: number) => {
+  form.items.splice(index, 1)
+}
+
+const positiveValidator = (message: string) => {
+  return (_rule: any, value: any, callback: any) => {
+    if (value == null || value === '' || Number(value) <= 0) {
+      callback(new Error(message))
+    } else {
+      callback()
+    }
+  }
+}
+
+const buildItemRules = (index: number) => {
+  return {
+    [`items.${index}.fruitTypeId`]: [{ required: true, message: '请选择品种', trigger: 'change' }],
+    [`items.${index}.productId`]: [{ required: true, message: '请选择原料SKU', trigger: 'change' }],
+    [`items.${index}.supplierWeight`]: [
+      { required: true, message: '请输入到货重量', trigger: 'blur' },
+      { validator: positiveValidator('到货重量需大于 0'), trigger: 'blur' },
+    ],
+    [`items.${index}.unitPrice`]: [
+      { required: true, message: '请输入单价', trigger: 'blur' },
+      { validator: positiveValidator('单价需大于 0'), trigger: 'blur' },
+    ],
+  }
+}
+
+const rules: FormRules = {
+  supplierId: [{ required: true, message: '请选择供应商', trigger: 'change' }],
+  productionBatchId: [{ required: true, message: '请选择生产批次', trigger: 'change' }],
+  warehouseId: [{ required: true, message: '请选择入库仓库', trigger: 'change' }],
+  receiptDate: [{ required: true, message: '请选择验收日期', trigger: 'change' }],
+}
+
+const open = async (type: string, id?: number) => {
+  await loadOptions()
+  formType.value = type as 'create' | 'update'
+  dialogTitle.value = type === 'update' ? '编辑验收单' : '新建验收单'
+  form.id = undefined
+  form.supplierId = undefined
+  form.productionBatchId = undefined
+  form.warehouseId = undefined
+  form.receiptDate = ''
+  form.remark = ''
+  form.items = [
+    {
+      fruitTypeId: undefined as number | undefined,
+      productId: undefined as number | undefined,
+      supplierWeight: undefined as number | undefined,
+      deductionRate: undefined as number | undefined,
+      deductionWeight: undefined as number | undefined,
+      unitPrice: undefined as number | undefined,
+      deductionReason: '',
+    },
+  ]
+  if (type === 'update' && id) {
+    const data: RawMaterialReceipt = await RawMaterialReceiptApi.getRawMaterialReceipt(id)
+    form.id = data.id
+    form.supplierId = data.supplierId
+    form.productionBatchId = data.productionBatchId
+    form.warehouseId = data.warehouseId
+    form.receiptDate = data.receiptDate
+    form.remark = data.remark
+    form.items = (data.items ?? []).map((it) => ({
+      fruitTypeId: it.fruitTypeId,
+      productId: it.productId,
+      supplierWeight: it.supplierWeight != null ? Number(it.supplierWeight) : undefined,
+      deductionRate: it.deductionRate != null ? Number(it.deductionRate) : undefined,
+      deductionWeight: it.deductionWeight != null ? Number(it.deductionWeight) : undefined,
+      unitPrice: it.unitPrice != null ? Number(it.unitPrice) : undefined,
+      deductionReason: it.deductionReason ?? '',
+    }))
+  }
+  visible.value = true
+}
+
+const handleSubmit = async () => {
+  await formRef.value?.validate()
+  // 明细行扣减比例与重量二选一校验
+  for (let i = 0; i < form.items.length; i++) {
+    const it = form.items[i]
+    if (
+      (it.deductionRate == null || it.deductionRate === '') &&
+      (it.deductionWeight == null || it.deductionWeight === '')
+    ) {
+      formRef.value?.clearValidate(`items.${i}.deductionRate`)
+      formRef.value?.clearValidate(`items.${i}.deductionWeight`)
+      window.alert(`明细 ${i + 1}：扣减比例与扣减重量至少填写一项`)
+      return
+    }
+  }
+  submitting.value = true
+  try {
+    const data: RawMaterialReceipt = {
+      id: form.id,
+      supplierId: form.supplierId,
+      productionBatchId: form.productionBatchId,
+      warehouseId: form.warehouseId,
+      receiptDate: form.receiptDate,
+      remark: form.remark,
+      items: form.items.map((it) => ({
+        fruitTypeId: it.fruitTypeId,
+        productId: it.productId,
+        supplierWeight: it.supplierWeight != null ? Number(it.supplierWeight).toFixed(3) : undefined,
+        deductionRate: it.deductionRate != null ? Number(it.deductionRate).toFixed(5) : undefined,
+        deductionWeight: it.deductionWeight != null ? Number(it.deductionWeight).toFixed(3) : undefined,
+        unitPrice: it.unitPrice != null ? Number(it.unitPrice).toFixed(4) : undefined,
+        deductionReason: it.deductionReason,
+      })),
+    }
+    if (formType.value === 'update') {
+      await RawMaterialReceiptApi.updateRawMaterialReceipt(data)
+    } else {
+      await RawMaterialReceiptApi.createRawMaterialReceipt(data)
+    }
+    emit('success')
+    visible.value = false
+  } finally {
+    submitting.value = false
+  }
+}
+
+defineExpose({ open })
+</script>
+
+<style scoped>
+.receipt-items-tip {
+  margin: 0 0 12px 90px;
+  color: #909399;
+  font-size: 12px;
+}
+.receipt-item-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.receipt-calc {
+  color: #67c23a;
+  font-size: 13px;
+  white-space: nowrap;
+}
+</style>

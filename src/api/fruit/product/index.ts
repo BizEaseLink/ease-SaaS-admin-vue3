@@ -48,5 +48,10 @@ export const ProductApi = {
   // 导出产品 SKU Excel
   exportProduct: async (params) => {
     return await request.download({ url: `/fruit/product/export-excel`, params })
+  },
+
+  // 下拉选项（验收单选原料 SKU）
+  getProductSimpleList: async () => {
+    return await request.get({ url: `/fruit/product/simple-list` })
   }
 }

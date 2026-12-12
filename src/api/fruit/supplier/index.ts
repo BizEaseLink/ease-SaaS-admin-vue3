@@ -46,5 +46,10 @@ export const SupplierApi = {
   // 导出供应商 Excel
   exportSupplier: async (params) => {
     return await request.download({ url: `/fruit/supplier/export-excel`, params })
+  },
+
+  // 下拉选项（验收单选供应商）
+  getSupplierSimpleList: async () => {
+    return await request.get({ url: `/fruit/supplier/simple-list` })
   }
 }
