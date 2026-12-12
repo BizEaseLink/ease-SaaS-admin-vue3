@@ -42,6 +42,11 @@ export const RawMaterialReceiptApi = {
     return await request.post({ url: `/fruit/raw-material-receipt/create`, data })
   },
 
+  // 修改验收草稿（仅草稿态可改，确认后走反确认）
+  updateRawMaterialReceipt: async (data: RawMaterialReceipt) => {
+    return await request.put({ url: `/fruit/raw-material-receipt/update`, data })
+  },
+
   // 确认（生成原料入库流水，后端重算净重/金额）
   confirmRawMaterialReceipt: async (id: number) => {
     return await request.post({ url: `/fruit/raw-material-receipt/confirm`, data: { id } })
