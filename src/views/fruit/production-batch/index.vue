@@ -1,10 +1,145 @@
 <template>
   <ContentWrap>
-    <el-empty description="生产批次管理 · 功能建设中，待后端接口（BE-2.1）接入后开放" />
+    <!-- 搜索工作栏 -->
+    <el-form class="-mb-15px" :model="queryParams" ref="queryFormRef" :inline="true" label-width="68px">
+      <el-form-item label="批次号" prop="batchNo" class="!w-240px">
+        <el-input v-model="queryParams.batchNo" placeholder="请输入批次号" clearable @keyup.enter="handleQuery" class="!w-240px" />
+      </el-form-item>
+      <el-form-item label="品种" prop="fruitTypeId" class="!w-240px">
+        <el-select v-model="queryParams.fruitTypeId" placeholder="请选择品种" clearable filterable class="!w-240px">
+          <el-option v-for="f in fruitTypeOptions" :key="f.id" :label="f.name" :value="f.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="状态" prop="status" class="!w-240px">
+        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable class="!w-240px">
+          <el-option label="OPEN" value="OPEN" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="开始日期" prop="startDate" class="!w-240px">
+        <el-date-picker
+          v-model="queryParams.startDate"
+          value-format="YYYY-MM-DD"
+          type="daterange"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          class="!w-220px"
+        />
+      </el-form-item>
+      <el-form-item class="!w-full">
+        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+        <el-button type="primary" plain @click="openForm('create')" v-hasPermi="['fruit:production-batch:create']">
+          <Icon icon="ep:plus" class="mr-5px" /> 新增
+        </el-button>
+      </el-form-item>
+    </el-form>
   </ContentWrap>
+
+  <ContentWrap>
+    <el-table row-key="id" v-loading="loading" :data="list" :stripe="true" :show-overflow-tooltip="true">
+      <el-table-column label="批次号" align="center" prop="batchNo" />
+      <el-table-column label="品种" align="center">
+        <template #default="scope">{{ fruitTypeName(scope.row.fruitTypeId) }}</template>
+      </el-table-column>
+      <el-table-column label="开始日期" align="center" prop="startDate" />
+      <el-table-column label="最后生产日" align="center" prop="lastProductionDate" />
+      <el-table-column label="状态" align="center" prop="status">
+        <template #default="scope">
+          <el-tag :type="scope.row.status === 'OPEN' ? 'success' : 'info'">{{ scope.row.status }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="备注" align="center" prop="remark" show-overflow-tooltip />
+      <el-table-column label="创建时间" align="center" prop="createTime" :formatter="dateFormatter" width="180px" />
+      <el-table-column label="操作" align="center" min-width="140px">
+        <template #default="scope">
+          <el-button link type="primary" @click="openForm('update', scope.row.id)" v-hasPermi="['fruit:production-batch:update']">
+            编辑
+          </el-button>
+          <el-button link type="danger" @click="handleDelete(scope.row.id)" v-hasPermi="['fruit:production-batch:delete']">
+            删除
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <Pagination
+      :total="total"
+      v-model:page="queryParams.pageNo"
+      v-model:limit="queryParams.pageSize"
+      @pagination="getList"
+    />
+  </ContentWrap>
+
+  <ProductionBatchForm ref="formRef" @success="getList" />
 </template>
 
 <script setup lang="ts">
-/** 生产批次管理（阶段 2 骨架，待 BE-2.1 接口就绪后填充 FE-2.1） */
+import { ref, reactive, onMounted } from 'vue'
+import { ProductionBatchApi, type ProductionBatch } from '@/api/fruit/production-batch'
+import { TypeApi } from '@/api/fruit/fruit-type'
+import { dateFormatter } from '@/utils/formatTime'
+import ProductionBatchForm from './ProductionBatchForm.vue'
+
+/** 生产批次管理（FE-2.1） */
 defineOptions({ name: 'ProductionBatch' })
+
+const message = useMessage()
+const { t } = useI18n()
+
+const loading = ref(true)
+const list = ref<ProductionBatch[]>([])
+const total = ref(0)
+const queryParams = reactive({
+  pageNo: 1,
+  pageSize: 10,
+  batchNo: undefined as string | undefined,
+  fruitTypeId: undefined as number | undefined,
+  status: undefined as string | undefined,
+  startDate: [] as string[],
+})
+const queryFormRef = ref()
+
+// 品种下拉（列表名称映射 + 搜索）
+const fruitTypeOptions = ref<any[]>([])
+const fruitTypeName = (id?: number) => fruitTypeOptions.value.find((f) => f.id === id)?.name ?? ''
+
+const getList = async () => {
+  loading.value = true
+  try {
+    const data = await ProductionBatchApi.getProductionBatchPage(queryParams)
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleQuery = () => {
+  queryParams.pageNo = 1
+  getList()
+}
+const resetQuery = () => {
+  queryFormRef.value.resetFields()
+  handleQuery()
+}
+
+const formRef = ref()
+const openForm = (type: string, id?: number) => {
+  formRef.value.open(type, id)
+}
+
+const handleDelete = async (id: number) => {
+  try {
+    await message.delConfirm()
+    await ProductionBatchApi.deleteProductionBatch(id)
+    message.success(t('common.delSuccess'))
+    await getList()
+  } catch {}
+}
+
+onMounted(() => {
+  TypeApi.getTypeSimpleList().then((data) => {
+    fruitTypeOptions.value = data ?? []
+  })
+  getList()
+})
 </script>

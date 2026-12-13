@@ -7,7 +7,7 @@ export interface ProductionBatch {
   fruitTypeId?: number // 水果品种
   startDate?: string // 开始日期 yyyy-MM-dd
   lastProductionDate?: string // 最后生产日期
-  status?: number // 状态（一期仅 OPEN）
+  status?: string // 状态（一期仅 OPEN，String）
   remark?: string // 备注
   createTime?: string // 创建时间
 }

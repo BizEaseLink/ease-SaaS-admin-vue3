@@ -125,7 +125,7 @@ import { RawMaterialReceiptApi, type ReceiptItem, type RawMaterialReceipt } from
 import { SupplierApi } from '@/api/fruit/supplier'
 import { ProductionBatchApi } from '@/api/fruit/production-batch'
 import { WarehouseApi } from '@/api/fruit/warehouse'
-import { FruitTypeApi } from '@/api/fruit/fruit-type'
+import { TypeApi } from '@/api/fruit/fruit-type'
 import { ProductApi } from '@/api/fruit/product'
 
 const emit = defineEmits(['success'])
@@ -160,7 +160,7 @@ const loadOptions = async () => {
     SupplierApi.getSupplierSimpleList(),
     ProductionBatchApi.getProductionBatchPage({ pageNo: 1, pageSize: 100 }),
     WarehouseApi.getWarehouseSimpleList(),
-    FruitTypeApi.getTypeSimpleList(),
+    TypeApi.getTypeSimpleList(),
     ProductApi.getProductSimpleList(),
   ])
   supplierOptions.value = suppliers ?? []
