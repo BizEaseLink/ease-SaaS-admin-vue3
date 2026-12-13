@@ -60,7 +60,8 @@
 
       <!-- 明细：每行同品种，多品种拆单（LOW-5） -->
       <div class="receipt-items-tip">每张验收单限一个品种，一次到货多品种请拆单。</div>
-      <el-table :data="form.items" border size="small" max-height="360" class="receipt-items-table">
+      <div class="receipt-items-table-wrap">
+        <el-table :data="form.items" border size="small" max-height="360" class="receipt-items-table" :fit="false">
         <el-table-column label="品种" width="120" fixed="left">
           <template #default="{ row }">
             <el-select
@@ -163,6 +164,7 @@
           </template>
         </el-table-column>
       </el-table>
+      </div>
       <el-form-item>
         <el-button link type="primary" @click="addItem">+ 添加明细</el-button>
       </el-form-item>
@@ -454,6 +456,10 @@ defineExpose({ open })
   margin: 0 0 12px 90px;
   color: #909399;
   font-size: calc(12px * var(--app-font-scale));
+}
+.receipt-items-table-wrap {
+  overflow-x: auto;
+  overflow-y: visible;
 }
 .receipt-items-table {
   margin-bottom: 8px;
