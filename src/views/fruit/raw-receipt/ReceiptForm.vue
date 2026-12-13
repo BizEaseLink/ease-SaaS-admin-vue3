@@ -1,6 +1,6 @@
 <template>
-  <el-dialog v-model="visible" :title="dialogTitle" width="960px" destroy-on-close class="receipt-form-root">
-    <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+  <Dialog :title="dialogTitle" v-model="visible" width="960px" class="receipt-form-root">
+    <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <el-form-item label="供应商" prop="supplierId">
         <el-select v-model="form.supplierId" placeholder="请选择供应商" filterable class="!w-240px">
           <el-option v-for="s in supplierOptions" :key="s.id" :label="s.name" :value="s.id" />
@@ -138,22 +138,23 @@
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="visible = false">取消</el-button>
+      <el-button @click="visible = false">取 消</el-button>
       <el-button
         type="primary"
         :loading="submitting"
         v-hasPermi="[formType === 'update' ? 'fruit:raw-receipt:update' : 'fruit:raw-receipt:create']"
         @click="handleSubmit"
       >
-        确定
+        确 定
       </el-button>
     </template>
-  </el-dialog>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
+import Dialog from '@/components/Dialog'
 import { RawMaterialReceiptApi, type ReceiptItem, type RawMaterialReceipt } from '@/api/fruit/raw-receipt'
 import { SupplierApi } from '@/api/fruit/supplier'
 import { ProductionBatchApi } from '@/api/fruit/production-batch'
