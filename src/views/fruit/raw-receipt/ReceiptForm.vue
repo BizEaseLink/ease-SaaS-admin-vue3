@@ -2,7 +2,7 @@
   <ResizeDialog
     :title="dialogTitle"
     v-model="visible"
-    :init-width="1600"
+    :init-width="1200"
     :init-height="560"
     class="receipt-form-root"
   >
@@ -61,109 +61,123 @@
       <!-- 明细：每行同品种，多品种拆单（LOW-5） -->
       <div class="receipt-items-tip">每张验收单限一个品种，一次到货多品种请拆单。</div>
       <div class="receipt-items-table-wrap">
-        <el-table :data="form.items" border size="small" max-height="360" class="receipt-items-table" :fit="false">
-        <el-table-column label="品种" width="120" fixed="left">
-          <template #default="{ row }">
-            <el-select
-              v-model="row.fruitTypeId"
-              placeholder="品种"
-              filterable
-              size="small"
-              @change="onFruitTypeChange(row)"
-            >
-              <el-option v-for="f in fruitTypeOptions" :key="f.id" :label="f.name" :value="f.id" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column label="原料SKU" width="150" fixed="left">
-          <template #default="{ row }">
-            <el-select v-model="row.productId" placeholder="原料SKU" filterable size="small">
-              <el-option
-                v-for="p in productOptionsOf(row.fruitTypeId)"
-                :key="p.id"
-                :label="p.name"
-                :value="p.id"
+        <el-table
+          :data="form.items"
+          border
+          size="small"
+          max-height="360"
+          class="receipt-items-table"
+          :fit="false"
+        >
+          <el-table-column label="品种" width="120" fixed="left">
+            <template #default="{ row }">
+              <el-select
+                v-model="row.fruitTypeId"
+                placeholder="品种"
+                filterable
+                size="small"
+                @change="onFruitTypeChange(row)"
+              >
+                <el-option
+                  v-for="f in fruitTypeOptions"
+                  :key="f.id"
+                  :label="f.name"
+                  :value="f.id"
+                />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="原料SKU" width="150" fixed="left">
+            <template #default="{ row }">
+              <el-select v-model="row.productId" placeholder="原料SKU" filterable size="small">
+                <el-option
+                  v-for="p in productOptionsOf(row.fruitTypeId)"
+                  :key="p.id"
+                  :label="p.name"
+                  :value="p.id"
+                />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="到货重" width="170" fixed="left">
+            <template #default="{ row }">
+              <el-input-number
+                v-model="row.supplierWeight"
+                :precision="3"
+                :min="0.001"
+                :step="1"
+                placeholder="到货重"
+                size="small"
+                @change="onDeductionByWeight(row)"
               />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column label="到货重" width="170" fixed="left">
-          <template #default="{ row }">
-            <el-input-number
-              v-model="row.supplierWeight"
-              :precision="3"
-              :min="0.001"
-              :step="1"
-              placeholder="到货重"
-              size="small"
-              @change="onDeductionByWeight(row)"
-            />
-          </template>
-        </el-table-column>
-        <el-table-column label="扣减比例" width="160">
-          <template #default="{ row }">
-            <el-input-number
-              v-model="row.deductionRate"
-              :precision="5"
-              :min="0"
-              :step="0.01"
-              placeholder="比例"
-              size="small"
-              @change="onDeductionByRate(row)"
-            />
-          </template>
-        </el-table-column>
-        <el-table-column label="扣减重" width="160">
-          <template #default="{ row }">
-            <el-input-number
-              v-model="row.deductionWeight"
-              :precision="3"
-              :min="0"
-              :step="1"
-              placeholder="扣减重"
-              size="small"
-              @change="onDeductionByWeight(row)"
-            />
-          </template>
-        </el-table-column>
-        <el-table-column label="单价" width="150">
-          <template #default="{ row }">
-            <el-input-number
-              v-model="row.unitPrice"
-              :precision="4"
-              :min="0"
-              :step="0.5"
-              placeholder="单价"
-              size="small"
-            />
-          </template>
-        </el-table-column>
-        <el-table-column label="扣减原因" width="170">
-          <template #default="{ row }">
-            <el-select v-model="row.deductionReason" placeholder="原因" clearable size="small">
-              <el-option label="腐烂" value="腐烂" />
-              <el-option label="损坏" value="损坏" />
-              <el-option label="杂质" value="杂质" />
-              <el-option label="不达标" value="不达标" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column label="净重" width="155" align="right">
-          <template #default="{ row }">
-            <span class="receipt-calc">{{ calcAccepted(row) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="结算" width="155" align="right">
-          <template #default="{ row }">
-            <span class="receipt-calc">{{ calcSettlement(row) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="90" align="center">
-          <template #default="{ $index }">
-            <el-button link type="danger" size="small" @click="removeItem($index)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+            </template>
+          </el-table-column>
+          <el-table-column label="扣减比例" width="160">
+            <template #default="{ row }">
+              <el-input-number
+                v-model="row.deductionRate"
+                :precision="5"
+                :min="0"
+                :step="0.01"
+                placeholder="比例"
+                size="small"
+                @change="onDeductionByRate(row)"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column label="扣减重" width="160">
+            <template #default="{ row }">
+              <el-input-number
+                v-model="row.deductionWeight"
+                :precision="3"
+                :min="0"
+                :step="1"
+                placeholder="扣减重"
+                size="small"
+                @change="onDeductionByWeight(row)"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column label="单价" width="150">
+            <template #default="{ row }">
+              <el-input-number
+                v-model="row.unitPrice"
+                :precision="4"
+                :min="0"
+                :step="0.5"
+                placeholder="单价"
+                size="small"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column label="扣减原因" width="170">
+            <template #default="{ row }">
+              <el-select v-model="row.deductionReason" placeholder="原因" clearable size="small">
+                <el-option label="腐烂" value="腐烂" />
+                <el-option label="损坏" value="损坏" />
+                <el-option label="杂质" value="杂质" />
+                <el-option label="不达标" value="不达标" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="净重" width="155" align="right">
+            <template #default="{ row }">
+              <span class="receipt-calc">{{ calcAccepted(row) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="结算" width="155" align="right">
+            <template #default="{ row }">
+              <span class="receipt-calc">{{ calcSettlement(row) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90" align="center">
+            <template #default="{ $index }">
+              <el-button link type="danger" size="small" @click="removeItem($index)"
+                >删除</el-button
+              >
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
       <el-form-item>
         <el-button link type="primary" @click="addItem">+ 添加明细</el-button>
