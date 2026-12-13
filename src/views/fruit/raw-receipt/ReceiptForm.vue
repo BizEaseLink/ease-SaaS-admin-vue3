@@ -85,6 +85,12 @@
             placeholder="单价"
             class="!w-110px"
           />
+          <el-select v-model="item.deductionReason" placeholder="扣减原因" clearable class="!w-120px">
+            <el-option label="腐烂" value="腐烂" />
+            <el-option label="损坏" value="损坏" />
+            <el-option label="杂质" value="杂质" />
+            <el-option label="不达标" value="不达标" />
+          </el-select>
           <span class="receipt-calc">净重 {{ calcAccepted(item) }}</span>
           <span class="receipt-calc">结算 {{ calcSettlement(item) }}</span>
           <el-button link type="danger" @click="removeItem(index)">删除</el-button>
