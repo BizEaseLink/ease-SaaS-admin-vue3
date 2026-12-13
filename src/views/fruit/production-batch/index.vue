@@ -45,7 +45,7 @@
       <el-table-column label="最后生产日" align="center" prop="lastProductionDate" />
       <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
-          <el-tag :type="scope.row.status === 'OPEN' ? 'success' : 'info'">{{ scope.row.status }}</el-tag>
+          <el-tag :type="scope.row.status === 'OPEN' ? 'success' : 'info'">{{ statusLabel(scope.row.status) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="备注" align="center" prop="remark" show-overflow-tooltip />
@@ -84,6 +84,10 @@ defineOptions({ name: 'ProductionBatch' })
 
 const message = useMessage()
 const { t } = useI18n()
+
+// 状态中文标签映射（一期仅 OPEN）
+const STATUS_LABELS: Record<string, string> = { OPEN: '进行中' }
+const statusLabel = (status?: string) => STATUS_LABELS[status ?? ''] ?? status ?? ''
 
 const loading = ref(true)
 const list = ref<ProductionBatch[]>([])
