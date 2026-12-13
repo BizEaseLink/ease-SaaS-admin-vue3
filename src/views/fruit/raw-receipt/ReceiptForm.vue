@@ -1,5 +1,5 @@
 <template>
-  <ResizeDialog :title="dialogTitle" v-model="visible" :init-width="1200" :init-height="560" class="receipt-form-root">
+  <ResizeDialog :title="dialogTitle" v-model="visible" :init-width="1400" :init-height="560" class="receipt-form-root">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <el-form-item label="供应商" prop="supplierId">
         <el-select v-model="form.supplierId" placeholder="请选择供应商" filterable class="!w-240px">
@@ -57,7 +57,7 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="原料SKU" width="150" fixed="left">
+        <el-table-column label="原料SKU" width="140" fixed="left">
           <template #default="{ row }">
             <el-select v-model="row.productId" placeholder="原料SKU" filterable size="small">
               <el-option
@@ -69,7 +69,7 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="到货重" width="130" fixed="left">
+        <el-table-column label="到货重" width="150" fixed="left">
           <template #default="{ row }">
             <el-input-number
               v-model="row.supplierWeight"
@@ -82,7 +82,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="扣减比例" width="110">
+        <el-table-column label="扣减比例" width="130">
           <template #default="{ row }">
             <el-input-number
               v-model="row.deductionRate"
@@ -95,7 +95,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="扣减重" width="110">
+        <el-table-column label="扣减重" width="130">
           <template #default="{ row }">
             <el-input-number
               v-model="row.deductionWeight"
@@ -108,7 +108,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="单价" width="100">
+        <el-table-column label="单价" width="120">
           <template #default="{ row }">
             <el-input-number
               v-model="row.unitPrice"
@@ -120,7 +120,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="扣减原因" width="120">
+        <el-table-column label="扣减原因" width="140">
           <template #default="{ row }">
             <el-select v-model="row.deductionReason" placeholder="原因" clearable size="small">
               <el-option label="腐烂" value="腐烂" />
@@ -130,12 +130,12 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="净重" width="80" align="right">
+        <el-table-column label="净重" width="70" align="right">
           <template #default="{ row }">
             <span class="receipt-calc">{{ calcAccepted(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="结算" width="80" align="right">
+        <el-table-column label="结算" width="70" align="right">
           <template #default="{ row }">
             <span class="receipt-calc">{{ calcSettlement(row) }}</span>
           </template>
