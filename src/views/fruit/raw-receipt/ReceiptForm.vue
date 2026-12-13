@@ -195,7 +195,8 @@ const onDeductionByWeight = (item: ReceiptItem) => {
 
 // 前端辅助计算（后端重算为准）：净重 = 到货−扣减，结算额 = 净重×单价
 const calcAccepted = (item: ReceiptItem) => {
-  if (!item.supplierWeight || !item.deductionWeight) return '—'
+  // 扣减有效（已填扣减比例或扣减重量，含 0）时显示净重，未填时显示 '—'
+  if (!item.supplierWeight || item.deductionWeight == null || item.deductionWeight === '') return '—'
   const accepted = Number(item.supplierWeight) - Number(item.deductionWeight)
   return accepted.toFixed(3)
 }
