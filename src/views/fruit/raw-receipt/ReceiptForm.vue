@@ -1,5 +1,5 @@
 <template>
-  <Dialog :title="dialogTitle" v-model="visible" width="960px" class="receipt-form-root">
+  <ResizeDialog :title="dialogTitle" v-model="visible" :init-width="1200" :init-height="560" class="receipt-form-root">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <el-form-item label="供应商" prop="supplierId">
         <el-select v-model="form.supplierId" placeholder="请选择供应商" filterable class="!w-240px">
@@ -49,15 +49,15 @@
 
       <!-- 明细：每行同品种，多品种拆单（LOW-5） -->
       <div class="receipt-items-tip">每张验收单限一个品种，一次到货多品种请拆单。</div>
-      <el-table :data="form.items" border size="small" class="receipt-items-table">
-        <el-table-column label="品种" width="120" fixed="left">
+      <el-table :data="form.items" border size="small" max-height="360" class="receipt-items-table">
+        <el-table-column label="品种" width="110" fixed="left">
           <template #default="{ row }">
             <el-select v-model="row.fruitTypeId" placeholder="品种" filterable size="small" @change="onFruitTypeChange(row)">
               <el-option v-for="f in fruitTypeOptions" :key="f.id" :label="f.name" :value="f.id" />
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="原料SKU" width="140" fixed="left">
+        <el-table-column label="原料SKU" width="150" fixed="left">
           <template #default="{ row }">
             <el-select v-model="row.productId" placeholder="原料SKU" filterable size="small">
               <el-option
@@ -69,7 +69,7 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="到货重" width="120" fixed="left">
+        <el-table-column label="到货重" width="130" fixed="left">
           <template #default="{ row }">
             <el-input-number
               v-model="row.supplierWeight"
@@ -82,7 +82,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="扣减比例" width="100">
+        <el-table-column label="扣减比例" width="110">
           <template #default="{ row }">
             <el-input-number
               v-model="row.deductionRate"
@@ -95,7 +95,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="扣减重" width="100">
+        <el-table-column label="扣减重" width="110">
           <template #default="{ row }">
             <el-input-number
               v-model="row.deductionWeight"
@@ -108,7 +108,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="单价" width="90">
+        <el-table-column label="单价" width="100">
           <template #default="{ row }">
             <el-input-number
               v-model="row.unitPrice"
@@ -120,7 +120,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="扣减原因" width="100">
+        <el-table-column label="扣减原因" width="120">
           <template #default="{ row }">
             <el-select v-model="row.deductionReason" placeholder="原因" clearable size="small">
               <el-option label="腐烂" value="腐烂" />
@@ -165,13 +165,13 @@
         确 定
       </el-button>
     </template>
-  </Dialog>
+  </ResizeDialog>
 </template>
 
 <script setup lang="ts">
 import { reactive, ref, computed } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
-import { Dialog } from '@/components/Dialog'
+import { ResizeDialog } from '@/components/Dialog'
 import { RawMaterialReceiptApi, type ReceiptItem, type RawMaterialReceipt } from '@/api/fruit/raw-receipt'
 import { SupplierApi } from '@/api/fruit/supplier'
 import { ProductionBatchApi } from '@/api/fruit/production-batch'
