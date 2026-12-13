@@ -22,6 +22,11 @@ export const EmployeeApi = {
     return await request.get({ url: `/fruit/employee/get?id=` + id })
   },
 
+  // 查询员工档案（不登录）下拉
+  getEmployeeSimpleList: async () => {
+    return await request.get({ url: `/fruit/employee/simple-list` })
+  },
+
   // 新增员工档案（不登录）
   createEmployee: async (data: Employee) => {
     return await request.post({ url: `/fruit/employee/create`, data })
