@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" :title="dialogTitle" width="820px" destroy-on-close>
+  <el-dialog v-model="visible" :title="dialogTitle" width="820px" destroy-on-close class="receipt-form-root">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
       <el-form-item label="供应商" prop="supplierId">
         <el-select v-model="form.supplierId" placeholder="请选择供应商" filterable class="!w-240px">
@@ -338,10 +338,14 @@ defineExpose({ open })
 </script>
 
 <style scoped>
+.receipt-form-root {
+  /* PC 端字号缩放基准变量（管理端无缩放功能，默认 1，保持无裸写死规范） */
+  --app-font-scale: 1;
+}
 .receipt-items-tip {
   margin: 0 0 12px 90px;
   color: #909399;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-font-scale));
 }
 .receipt-item-row {
   display: flex;
@@ -351,7 +355,7 @@ defineExpose({ open })
 }
 .receipt-calc {
   color: #67c23a;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-font-scale));
   white-space: nowrap;
 }
 </style>
