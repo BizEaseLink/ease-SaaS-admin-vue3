@@ -46,5 +46,10 @@ export const WarehouseLocationApi = {
   // 导出库位/冰库分区 Excel
   exportWarehouseLocation: async (params) => {
     return await request.download({ url: `/fruit/warehouse-location/export-excel`, params })
+  },
+
+  // 下拉选项（库存查询四维筛选）
+  getWarehouseLocationSimpleList: async () => {
+    return await request.get({ url: `/fruit/warehouse-location/simple-list` })
   }
 }
