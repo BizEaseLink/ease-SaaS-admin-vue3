@@ -48,8 +48,8 @@ export const WarehouseLocationApi = {
     return await request.download({ url: `/fruit/warehouse-location/export-excel`, params })
   },
 
-  // 下拉选项（库存查询四维筛选）
-  getWarehouseLocationSimpleList: async () => {
-    return await request.get({ url: `/fruit/warehouse-location/simple-list` })
+  // 下拉选项（库存查询四维筛选；warehouseType 传 RAW 只返回原料库的库位）
+  getWarehouseLocationSimpleList: async (warehouseType?: string) => {
+    return await request.get({ url: `/fruit/warehouse-location/simple-list`, params: warehouseType ? { warehouseType } : {} })
   }
 }

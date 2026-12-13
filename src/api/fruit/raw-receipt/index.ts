@@ -22,6 +22,7 @@ export interface RawMaterialReceipt {
   supplierId?: number // 供应商
   productionBatchId?: number // 生产批次（必须已建，D-07）
   warehouseId?: number // 入库仓库（必填，库存四维之一）
+  locationId?: number // 入库库位（原料库库位，库存四维之一）
   receiptDate?: string // 验收日期 yyyy-MM-dd
   status?: string // 状态 DRAFT/CONFIRMED/CANCELLED
   totalSupplierWeight?: string // 到货总重（后端汇总）

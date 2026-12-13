@@ -5,6 +5,7 @@ export interface Warehouse {
           id: number; // 编号
           code?: string; // 仓库编码
           name?: string; // 仓库名称（如 成品仓/原料仓）
+          type?: string; // 仓库类型 RAW 原料库 / PRODUCT 产品库（字典 FRUIT_WAREHOUSE_TYPE）
           sort?: number; // 显示顺序
           status?: number; // 状态（0开启 1停用）
           remark: string; // 备注
@@ -46,8 +47,8 @@ export const WarehouseApi = {
   exportWarehouse: async (params) => {
     return await request.download({ url: `/fruit/warehouse/export-excel`, params })
   },
-  // 下拉选项（联动下拉/名称列映射用；后端返回 { id, code, name, ... }）
-  getWarehouseSimpleList: async () => {
-    return await request.get({ url: `/fruit/warehouse/simple-list` })
+  // 下拉选项（联动下拉/名称列映射用；后端返回 { id, code, name, ... }；type 传 RAW 只返回原料库）
+  getWarehouseSimpleList: async (type?: string) => {
+    return await request.get({ url: `/fruit/warehouse/simple-list`, params: type ? { type } : {} })
   },
 }

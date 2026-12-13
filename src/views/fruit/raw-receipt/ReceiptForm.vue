@@ -17,8 +17,25 @@
         </el-select>
       </el-form-item>
       <el-form-item label="入库仓库" prop="warehouseId">
-        <el-select v-model="form.warehouseId" placeholder="请选择入库仓库" filterable class="!w-240px">
+        <el-select
+          v-model="form.warehouseId"
+          placeholder="请选择入库仓库（原料库）"
+          filterable
+          class="!w-240px"
+          @change="onWarehouseChange"
+        >
           <el-option v-for="w in warehouseOptions" :key="w.id" :label="w.name" :value="w.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="入库库位" prop="locationId">
+        <el-select
+          v-model="form.locationId"
+          placeholder="请选择库位"
+          filterable
+          class="!w-240px"
+          :disabled="!form.warehouseId"
+        >
+          <el-option v-for="l in filteredLocationOptions" :key="l.id" :label="l.name" :value="l.id" />
         </el-select>
       </el-form-item>
       <el-form-item label="验收日期" prop="receiptDate">
@@ -152,13 +169,14 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, computed } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { Dialog } from '@/components/Dialog'
 import { RawMaterialReceiptApi, type ReceiptItem, type RawMaterialReceipt } from '@/api/fruit/raw-receipt'
 import { SupplierApi } from '@/api/fruit/supplier'
 import { ProductionBatchApi } from '@/api/fruit/production-batch'
 import { WarehouseApi } from '@/api/fruit/warehouse'
+import { WarehouseLocationApi } from '@/api/fruit/warehouse-location'
 import { TypeApi } from '@/api/fruit/fruit-type'
 import { ProductApi } from '@/api/fruit/product'
 
@@ -175,6 +193,7 @@ const submitting = ref(false)
 const supplierOptions = ref<any[]>([])
 const batchOptions = ref<any[]>([])
 const warehouseOptions = ref<any[]>([])
+const locationOptions = ref<any[]>([])
 const fruitTypeOptions = ref<any[]>([])
 const productOptions = ref<any[]>([])
 
@@ -183,6 +202,7 @@ const form = reactive({
   supplierId: undefined as number | undefined,
   productionBatchId: undefined as number | undefined,
   warehouseId: undefined as number | undefined,
+  locationId: undefined as number | undefined,
   receiptDate: '',
   remark: '',
   items: [] as ReceiptItem[],
@@ -190,23 +210,36 @@ const form = reactive({
 
 const loadOptions = async () => {
   if (supplierOptions.value.length) return
-  const [suppliers, batches, warehouses, fruitTypes, products] = await Promise.all([
+  const [suppliers, batches, warehouses, fruitTypes, products, locations] = await Promise.all([
     SupplierApi.getSupplierSimpleList(),
     ProductionBatchApi.getProductionBatchPage({ pageNo: 1, pageSize: 100 }),
-    WarehouseApi.getWarehouseSimpleList(),
+    WarehouseApi.getWarehouseSimpleList('RAW'),
     TypeApi.getTypeSimpleList(),
     ProductApi.getProductSimpleList(),
+    WarehouseLocationApi.getWarehouseLocationSimpleList('RAW'),
   ])
   supplierOptions.value = suppliers ?? []
   batchOptions.value = batches?.list ?? []
   warehouseOptions.value = warehouses ?? []
   fruitTypeOptions.value = fruitTypes ?? []
   productOptions.value = products ?? []
+  locationOptions.value = locations ?? []
 }
 
 const productOptionsOf = (fruitTypeId?: number) => {
   if (!fruitTypeId) return []
   return productOptions.value.filter((p) => p.fruitTypeId === fruitTypeId && p.isRawMaterial)
+}
+
+// 库位随所选仓库前端二次过滤（后端 simple-list 已按 warehouseType=RAW 过滤，这里再按 warehouseId 收敛）
+const filteredLocationOptions = computed(() => {
+  if (!form.warehouseId) return []
+  return locationOptions.value.filter((l) => l.warehouseId === form.warehouseId)
+})
+
+// 切换仓库时清空已选库位（库位依赖仓库）
+const onWarehouseChange = () => {
+  form.locationId = undefined
 }
 
 const onFruitTypeChange = (item: ReceiptItem) => {
@@ -295,6 +328,7 @@ const open = async (type: string, id?: number) => {
   form.supplierId = undefined
   form.productionBatchId = undefined
   form.warehouseId = undefined
+  form.locationId = undefined
   form.receiptDate = ''
   form.remark = ''
   form.items = [
@@ -314,6 +348,7 @@ const open = async (type: string, id?: number) => {
     form.supplierId = data.supplierId
     form.productionBatchId = data.productionBatchId
     form.warehouseId = data.warehouseId
+    form.locationId = data.locationId
     form.receiptDate = data.receiptDate
     form.remark = data.remark
     form.items = (data.items ?? []).map((it) => ({
@@ -351,6 +386,7 @@ const handleSubmit = async () => {
       supplierId: form.supplierId,
       productionBatchId: form.productionBatchId,
       warehouseId: form.warehouseId,
+      locationId: form.locationId,
       receiptDate: form.receiptDate,
       remark: form.remark,
       items: form.items.map((it) => ({

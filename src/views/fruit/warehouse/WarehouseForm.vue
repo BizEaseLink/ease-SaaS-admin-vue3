@@ -13,6 +13,16 @@
       <el-form-item label="仓库名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入仓库名称" />
       </el-form-item>
+      <el-form-item label="仓库类型" prop="type">
+        <el-select v-model="formData.type" placeholder="请选择仓库类型" class="!w-240px">
+          <el-option
+            v-for="dict in getStrDictOptions('FRUIT_WAREHOUSE_TYPE')"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          />
+        </el-select>
+      </el-form-item>
       <el-form-item label="显示顺序" prop="sort">
         <el-input v-model="formData.sort" placeholder="请输入显示顺序" />
       </el-form-item>
@@ -38,7 +48,7 @@
   </Dialog>
 </template>
 <script setup lang="ts">
-import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
+import { getIntDictOptions, getStrDictOptions, DICT_TYPE } from '@/utils/dict'
 import { WarehouseApi, Warehouse } from '@/api/fruit/warehouse'
 
 /** 仓库 表单 */
@@ -55,12 +65,14 @@ const formData = ref({
   id: undefined,
   code: undefined,
   name: undefined,
+  type: undefined,
   sort: undefined,
   status: undefined,
   remark: undefined
 })
 const formRules = reactive({
   name: [{ required: true, message: '仓库名称不能为空', trigger: 'blur' }],
+  type: [{ required: true, message: '仓库类型不能为空', trigger: 'change' }],
   sort: [{ required: true, message: '显示顺序不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
@@ -114,6 +126,7 @@ const resetForm = () => {
     id: undefined,
     code: undefined,
     name: undefined,
+    type: undefined,
     sort: undefined,
     status: undefined,
     remark: undefined
