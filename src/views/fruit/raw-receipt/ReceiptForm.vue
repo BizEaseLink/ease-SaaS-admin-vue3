@@ -154,7 +154,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
-import Dialog from '@/components/Dialog'
+import { Dialog } from '@/components/Dialog'
 import { RawMaterialReceiptApi, type ReceiptItem, type RawMaterialReceipt } from '@/api/fruit/raw-receipt'
 import { SupplierApi } from '@/api/fruit/supplier'
 import { ProductionBatchApi } from '@/api/fruit/production-batch'

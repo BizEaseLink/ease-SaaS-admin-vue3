@@ -38,7 +38,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
-import Dialog from '@/components/Dialog'
+import { Dialog } from '@/components/Dialog'
 import { ProductionBatchApi, type ProductionBatch } from '@/api/fruit/production-batch'
 import { TypeApi } from '@/api/fruit/fruit-type'
 
