@@ -458,11 +458,16 @@ defineExpose({ open })
   font-size: calc(12px * var(--app-font-scale));
 }
 .receipt-items-table-wrap {
-  overflow-x: auto;
-  overflow-y: visible;
+  /* 不设 overflow-x: auto —— 外层接管横向滚动会导致 el-table body-wrapper 不滚动，
+     fixed="left" 的 sticky 失去滚动参考而失效（整体滚动）。让 body-wrapper 自己承担横向滚动。 */
+  overflow: visible;
 }
 .receipt-items-table {
   margin-bottom: 8px;
+  /* 固定表格宽度（=列宽总和），容器不足时由 max-width 压缩，
+     列宽不变 → el-table 内部 body-wrapper 横向滚动，fixed="left" 左侧列 sticky 生效 */
+  width: 1480px;
+  max-width: 100%;
 }
 .receipt-calc {
   color: #67c23a;
