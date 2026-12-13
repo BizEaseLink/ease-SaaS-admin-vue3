@@ -136,8 +136,8 @@ import { dateFormatter } from '@/utils/formatTime'
 /** 原料库存查询（FE-2.3，只读查询页，不写库存） */
 defineOptions({ name: 'Inventory' })
 
-const BIZ_TYPES = ['RECEIPT', 'PRODUCTION', 'ADJUST', 'TRANSFER', 'OUT']
-const SOURCE_TYPES = ['RAW_RECEIPT', 'PRODUCTION_RECORD', 'STOCK_ADJUSTMENT', 'STOCK_TRANSFER', 'DELIVERY_ORDER']
+const BIZ_TYPES = ['RECEIPT', 'RECEIPT_CANCEL', 'PRODUCTION', 'ADJUST', 'TRANSFER', 'OUT']
+const SOURCE_TYPES = ['RAW_MATERIAL_RECEIPT', 'PRODUCTION_RECORD', 'STOCK_ADJUSTMENT', 'STOCK_TRANSFER', 'DELIVERY_ORDER']
 
 const activeTab = ref('balance')
 
