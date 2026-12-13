@@ -1,5 +1,11 @@
 <template>
-  <ResizeDialog :title="dialogTitle" v-model="visible" :init-width="1400" :init-height="560" class="receipt-form-root">
+  <ResizeDialog
+    :title="dialogTitle"
+    v-model="visible"
+    :init-width="1500"
+    :init-height="560"
+    class="receipt-form-root"
+  >
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <el-form-item label="供应商" prop="supplierId">
         <el-select v-model="form.supplierId" placeholder="请选择供应商" filterable class="!w-240px">
@@ -35,7 +41,12 @@
           class="!w-240px"
           :disabled="!form.warehouseId"
         >
-          <el-option v-for="l in filteredLocationOptions" :key="l.id" :label="l.name" :value="l.id" />
+          <el-option
+            v-for="l in filteredLocationOptions"
+            :key="l.id"
+            :label="l.name"
+            :value="l.id"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="验收日期" prop="receiptDate">
@@ -50,14 +61,20 @@
       <!-- 明细：每行同品种，多品种拆单（LOW-5） -->
       <div class="receipt-items-tip">每张验收单限一个品种，一次到货多品种请拆单。</div>
       <el-table :data="form.items" border size="small" max-height="360" class="receipt-items-table">
-        <el-table-column label="品种" width="110" fixed="left">
+        <el-table-column label="品种" width="100" fixed="left">
           <template #default="{ row }">
-            <el-select v-model="row.fruitTypeId" placeholder="品种" filterable size="small" @change="onFruitTypeChange(row)">
+            <el-select
+              v-model="row.fruitTypeId"
+              placeholder="品种"
+              filterable
+              size="small"
+              @change="onFruitTypeChange(row)"
+            >
               <el-option v-for="f in fruitTypeOptions" :key="f.id" :label="f.name" :value="f.id" />
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="原料SKU" width="140" fixed="left">
+        <el-table-column label="原料SKU" width="130" fixed="left">
           <template #default="{ row }">
             <el-select v-model="row.productId" placeholder="原料SKU" filterable size="small">
               <el-option
@@ -82,7 +99,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="扣减比例" width="130">
+        <el-table-column label="扣减比例" width="140">
           <template #default="{ row }">
             <el-input-number
               v-model="row.deductionRate"
@@ -95,7 +112,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="扣减重" width="130">
+        <el-table-column label="扣减重" width="140">
           <template #default="{ row }">
             <el-input-number
               v-model="row.deductionWeight"
@@ -108,7 +125,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="单价" width="120">
+        <el-table-column label="单价" width="130">
           <template #default="{ row }">
             <el-input-number
               v-model="row.unitPrice"
@@ -120,7 +137,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="扣减原因" width="140">
+        <el-table-column label="扣减原因" width="150">
           <template #default="{ row }">
             <el-select v-model="row.deductionReason" placeholder="原因" clearable size="small">
               <el-option label="腐烂" value="腐烂" />
@@ -130,12 +147,12 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="净重" width="70" align="right">
+        <el-table-column label="净重" width="85" align="right">
           <template #default="{ row }">
             <span class="receipt-calc">{{ calcAccepted(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="结算" width="70" align="right">
+        <el-table-column label="结算" width="85" align="right">
           <template #default="{ row }">
             <span class="receipt-calc">{{ calcSettlement(row) }}</span>
           </template>
@@ -159,7 +176,9 @@
       <el-button
         type="primary"
         :loading="submitting"
-        v-hasPermi="[formType === 'update' ? 'fruit:raw-receipt:update' : 'fruit:raw-receipt:create']"
+        v-hasPermi="[
+          formType === 'update' ? 'fruit:raw-receipt:update' : 'fruit:raw-receipt:create'
+        ]"
         @click="handleSubmit"
       >
         确 定
@@ -172,7 +191,11 @@
 import { reactive, ref, computed } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ResizeDialog } from '@/components/Dialog'
-import { RawMaterialReceiptApi, type ReceiptItem, type RawMaterialReceipt } from '@/api/fruit/raw-receipt'
+import {
+  RawMaterialReceiptApi,
+  type ReceiptItem,
+  type RawMaterialReceipt
+} from '@/api/fruit/raw-receipt'
 import { SupplierApi } from '@/api/fruit/supplier'
 import { ProductionBatchApi } from '@/api/fruit/production-batch'
 import { WarehouseApi } from '@/api/fruit/warehouse'
@@ -205,7 +228,7 @@ const form = reactive({
   locationId: undefined as number | undefined,
   receiptDate: '',
   remark: '',
-  items: [] as ReceiptItem[],
+  items: [] as ReceiptItem[]
 })
 
 const loadOptions = async () => {
@@ -216,7 +239,7 @@ const loadOptions = async () => {
     WarehouseApi.getWarehouseSimpleList('RAW'),
     TypeApi.getTypeSimpleList(),
     ProductApi.getProductSimpleList(),
-    WarehouseLocationApi.getWarehouseLocationSimpleList('RAW'),
+    WarehouseLocationApi.getWarehouseLocationSimpleList('RAW')
   ])
   supplierOptions.value = suppliers ?? []
   batchOptions.value = batches?.list ?? []
@@ -250,20 +273,25 @@ const onFruitTypeChange = (item: ReceiptItem) => {
 // 扣减比例 → 扣减重量（到货重 × 比例）
 const onDeductionByRate = (item: ReceiptItem) => {
   if (item.deductionRate != null && item.supplierWeight) {
-    item.deductionWeight = Number((Number(item.supplierWeight) * Number(item.deductionRate)).toFixed(3))
+    item.deductionWeight = Number(
+      (Number(item.supplierWeight) * Number(item.deductionRate)).toFixed(3)
+    )
   }
 }
 // 扣减重量 → 扣减比例（扣减重 / 到货重）
 const onDeductionByWeight = (item: ReceiptItem) => {
   if (item.deductionWeight != null && item.supplierWeight) {
-    item.deductionRate = Number((Number(item.deductionWeight) / Number(item.supplierWeight)).toFixed(5))
+    item.deductionRate = Number(
+      (Number(item.deductionWeight) / Number(item.supplierWeight)).toFixed(5)
+    )
   }
 }
 
 // 前端辅助计算（后端重算为准）：净重 = 到货−扣减，结算额 = 净重×单价
 const calcAccepted = (item: ReceiptItem) => {
   // 扣减有效（已填扣减比例或扣减重量，含 0）时显示净重，未填时显示 '—'
-  if (!item.supplierWeight || item.deductionWeight == null || item.deductionWeight === '') return '—'
+  if (!item.supplierWeight || item.deductionWeight == null || item.deductionWeight === '')
+    return '—'
   const accepted = Number(item.supplierWeight) - Number(item.deductionWeight)
   return accepted.toFixed(3)
 }
@@ -281,7 +309,7 @@ const addItem = () => {
     deductionRate: undefined as number | undefined,
     deductionWeight: undefined as number | undefined,
     unitPrice: undefined as number | undefined,
-    deductionReason: '',
+    deductionReason: ''
   })
 }
 const removeItem = (index: number) => {
@@ -304,12 +332,12 @@ const buildItemRules = (index: number) => {
     [`items.${index}.productId`]: [{ required: true, message: '请选择原料SKU', trigger: 'change' }],
     [`items.${index}.supplierWeight`]: [
       { required: true, message: '请输入到货重量', trigger: 'blur' },
-      { validator: positiveValidator('到货重量需大于 0'), trigger: 'blur' },
+      { validator: positiveValidator('到货重量需大于 0'), trigger: 'blur' }
     ],
     [`items.${index}.unitPrice`]: [
       { required: true, message: '请输入单价', trigger: 'blur' },
-      { validator: positiveValidator('单价需大于 0'), trigger: 'blur' },
-    ],
+      { validator: positiveValidator('单价需大于 0'), trigger: 'blur' }
+    ]
   }
 }
 
@@ -317,7 +345,7 @@ const rules: FormRules = {
   supplierId: [{ required: true, message: '请选择供应商', trigger: 'change' }],
   productionBatchId: [{ required: true, message: '请选择生产批次', trigger: 'change' }],
   warehouseId: [{ required: true, message: '请选择入库仓库', trigger: 'change' }],
-  receiptDate: [{ required: true, message: '请选择验收日期', trigger: 'change' }],
+  receiptDate: [{ required: true, message: '请选择验收日期', trigger: 'change' }]
 }
 
 const open = async (type: string, id?: number) => {
@@ -339,8 +367,8 @@ const open = async (type: string, id?: number) => {
       deductionRate: undefined as number | undefined,
       deductionWeight: undefined as number | undefined,
       unitPrice: undefined as number | undefined,
-      deductionReason: '',
-    },
+      deductionReason: ''
+    }
   ]
   if (type === 'update' && id) {
     const data: RawMaterialReceipt = await RawMaterialReceiptApi.getRawMaterialReceipt(id)
@@ -358,7 +386,7 @@ const open = async (type: string, id?: number) => {
       deductionRate: it.deductionRate != null ? Number(it.deductionRate) : undefined,
       deductionWeight: it.deductionWeight != null ? Number(it.deductionWeight) : undefined,
       unitPrice: it.unitPrice != null ? Number(it.unitPrice) : undefined,
-      deductionReason: it.deductionReason ?? '',
+      deductionReason: it.deductionReason ?? ''
     }))
   }
   visible.value = true
@@ -392,12 +420,14 @@ const handleSubmit = async () => {
       items: form.items.map((it) => ({
         fruitTypeId: it.fruitTypeId,
         productId: it.productId,
-        supplierWeight: it.supplierWeight != null ? Number(it.supplierWeight).toFixed(3) : undefined,
+        supplierWeight:
+          it.supplierWeight != null ? Number(it.supplierWeight).toFixed(3) : undefined,
         deductionRate: it.deductionRate != null ? Number(it.deductionRate).toFixed(5) : undefined,
-        deductionWeight: it.deductionWeight != null ? Number(it.deductionWeight).toFixed(3) : undefined,
+        deductionWeight:
+          it.deductionWeight != null ? Number(it.deductionWeight).toFixed(3) : undefined,
         unitPrice: it.unitPrice != null ? Number(it.unitPrice).toFixed(4) : undefined,
-        deductionReason: it.deductionReason,
-      })),
+        deductionReason: it.deductionReason
+      }))
     }
     if (formType.value === 'update') {
       await RawMaterialReceiptApi.updateRawMaterialReceipt(data)
