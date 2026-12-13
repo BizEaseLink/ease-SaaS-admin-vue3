@@ -1,6 +1,6 @@
 <template>
-  <el-dialog v-model="visible" :title="dialogTitle" width="560px" destroy-on-close>
-    <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+  <Dialog :title="dialogTitle" v-model="visible" width="560px">
+    <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <el-form-item label="批次号" prop="batchNo">
         <el-input v-model="form.batchNo" placeholder="不填则按编码规则自动生成" :disabled="formType === 'update'" />
       </el-form-item>
@@ -22,22 +22,23 @@
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="visible = false">取消</el-button>
+      <el-button @click="visible = false">取 消</el-button>
       <el-button
         type="primary"
         :loading="submitting"
         v-hasPermi="[formType === 'update' ? 'fruit:production-batch:update' : 'fruit:production-batch:create']"
         @click="handleSubmit"
       >
-        确定
+        确 定
       </el-button>
     </template>
-  </el-dialog>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
+import Dialog from '@/components/Dialog'
 import { ProductionBatchApi, type ProductionBatch } from '@/api/fruit/production-batch'
 import { TypeApi } from '@/api/fruit/fruit-type'
 
