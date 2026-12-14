@@ -39,16 +39,6 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="去皮去心计件数量" prop="pieceworkQuantity">
-        <el-input-number
-          v-model="form.pieceworkQuantity"
-          :precision="3"
-          :min="0.001"
-          :step="1"
-          placeholder="计件数量"
-          class="!w-240px"
-        />
-      </el-form-item>
       <el-form-item label="备注" prop="remark">
         <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="备注" />
       </el-form-item>
@@ -91,7 +81,6 @@ const form = reactive({
   productionBatchId: undefined as number | undefined,
   employeeId: undefined as number | undefined,
   inputWeight: undefined as number | undefined,
-  pieceworkQuantity: undefined as number | undefined,
   remark: '',
 })
 
@@ -113,10 +102,6 @@ const rules: FormRules = {
   inputWeight: [
     { required: true, message: '请输入投入重量', trigger: 'blur' },
     { validator: positiveValidator('投入重量需大于 0'), trigger: 'blur' }
-  ],
-  pieceworkQuantity: [
-    { required: true, message: '请输入去皮去心计件数量', trigger: 'blur' },
-    { validator: positiveValidator('计件数量需大于 0'), trigger: 'blur' }
   ],
 }
 
@@ -140,7 +125,6 @@ const resetForm = () => {
   form.productionBatchId = undefined
   form.employeeId = undefined
   form.inputWeight = undefined
-  form.pieceworkQuantity = undefined
   form.remark = ''
 }
 
@@ -158,7 +142,6 @@ const open = async (type: string, id?: number) => {
     form.productionBatchId = detail.productionBatchId
     form.employeeId = detail.employeeId
     form.inputWeight = detail.inputWeight
-    form.pieceworkQuantity = detail.pieceworkQuantity
     form.remark = detail.remark ?? ''
   }
   visible.value = true
@@ -174,7 +157,7 @@ const handleSubmit = async () => {
     employeeId: form.employeeId!,
     productionDate: form.productionDate,
     inputWeight: form.inputWeight!,
-    pieceworkQuantity: form.pieceworkQuantity!,
+    pieceworkQuantity: form.inputWeight!,
     remark: form.remark,
   }
   submitting.value = true
