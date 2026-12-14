@@ -24,6 +24,11 @@
           <el-option v-for="b in batchOptions" :key="b.id" :label="b.batchNo" :value="b.id" />
         </el-select>
       </el-form-item>
+      <el-form-item label="员工" prop="employeeId">
+        <el-select v-model="form.employeeId" placeholder="请选择员工" filterable class="!w-240px">
+          <el-option v-for="e in employeeOptions" :key="e.id" :label="e.name" :value="e.id" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="投入重量(kg)" prop="inputWeight">
         <el-input-number
           v-model="form.inputWeight"
@@ -34,16 +39,11 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="员工" prop="employeeId">
-        <el-select v-model="form.employeeId" placeholder="请选择员工" filterable class="!w-240px">
-          <el-option v-for="e in employeeOptions" :key="e.id" :label="e.name" :value="e.id" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="去皮去心计件数量" prop="peelCorePieceworkQty">
+      <el-form-item label="去皮去心计件数量" prop="pieceworkQuantity">
         <el-input-number
-          v-model="form.peelCorePieceworkQty"
-          :precision="0"
-          :min="0"
+          v-model="form.pieceworkQuantity"
+          :precision="3"
+          :min="0.001"
           :step="1"
           placeholder="计件数量"
           class="!w-240px"
@@ -67,10 +67,11 @@ import { ResizeDialog } from '@/components/Dialog'
 import { TypeApi } from '@/api/fruit/fruit-type'
 import { ProductionBatchApi } from '@/api/fruit/production-batch'
 import { EmployeeApi } from '@/api/fruit/employee'
+import { ProductionRecordApi, type ProductionRecordSaveReqVO } from '@/api/fruit/production-record'
 
 const emit = defineEmits(['success'])
 
-/** 生产记录表单（FE-3.2，UI 骨架，等后端 BE-3.2 API 就绪后填充） */
+/** 生产记录表单（FE-3.2，接入 BE-3.2 create/update/get） */
 const visible = ref(false)
 const formRef = ref<FormInstance>()
 const dialogTitle = ref('新建生产记录')
@@ -84,12 +85,13 @@ const employeeOptions = ref<any[]>([])
 
 const form = reactive({
   id: undefined as number | undefined,
+  recordNo: '',
   productionDate: '',
   fruitTypeId: undefined as number | undefined,
   productionBatchId: undefined as number | undefined,
-  inputWeight: undefined as number | undefined,
   employeeId: undefined as number | undefined,
-  peelCorePieceworkQty: undefined as number | undefined,
+  inputWeight: undefined as number | undefined,
+  pieceworkQuantity: undefined as number | undefined,
   remark: '',
 })
 
@@ -107,12 +109,12 @@ const rules: FormRules = {
   productionDate: [{ required: true, message: '请选择生产日期', trigger: 'change' }],
   fruitTypeId: [{ required: true, message: '请选择品种', trigger: 'change' }],
   productionBatchId: [{ required: true, message: '请选择生产批次', trigger: 'change' }],
+  employeeId: [{ required: true, message: '请选择员工', trigger: 'change' }],
   inputWeight: [
     { required: true, message: '请输入投入重量', trigger: 'blur' },
     { validator: positiveValidator('投入重量需大于 0'), trigger: 'blur' }
   ],
-  employeeId: [{ required: true, message: '请选择员工', trigger: 'change' }],
-  peelCorePieceworkQty: [
+  pieceworkQuantity: [
     { required: true, message: '请输入去皮去心计件数量', trigger: 'blur' },
     { validator: positiveValidator('计件数量需大于 0'), trigger: 'blur' }
   ],
@@ -132,12 +134,13 @@ const loadOptions = async () => {
 
 const resetForm = () => {
   form.id = undefined
+  form.recordNo = ''
   form.productionDate = ''
   form.fruitTypeId = undefined
   form.productionBatchId = undefined
-  form.inputWeight = undefined
   form.employeeId = undefined
-  form.peelCorePieceworkQty = undefined
+  form.inputWeight = undefined
+  form.pieceworkQuantity = undefined
   form.remark = ''
 }
 
@@ -146,15 +149,42 @@ const open = async (type: string, id?: number) => {
   formType.value = type as 'create' | 'update'
   dialogTitle.value = type === 'update' ? '编辑生产记录' : '新建生产记录'
   resetForm()
-  // TODO: 等后端 BE-3.2 get 接口就绪后，update 时回填表单
+  if (type === 'update' && id) {
+    const detail = await ProductionRecordApi.getProductionRecord(id)
+    form.id = detail.id
+    form.recordNo = detail.recordNo ?? ''
+    form.productionDate = detail.productionDate ?? ''
+    form.fruitTypeId = detail.fruitTypeId
+    form.productionBatchId = detail.productionBatchId
+    form.employeeId = detail.employeeId
+    form.inputWeight = detail.inputWeight
+    form.pieceworkQuantity = detail.pieceworkQuantity
+    form.remark = detail.remark ?? ''
+  }
   visible.value = true
 }
 
 const handleSubmit = async () => {
   await formRef.value?.validate()
-  // TODO: 等后端 BE-3.2 create/update 接口就绪后接入提交
+  const payload: ProductionRecordSaveReqVO = {
+    id: form.id,
+    recordNo: form.recordNo || undefined,
+    productionBatchId: form.productionBatchId!,
+    fruitTypeId: form.fruitTypeId!,
+    employeeId: form.employeeId!,
+    productionDate: form.productionDate,
+    inputWeight: form.inputWeight!,
+    pieceworkQuantity: form.pieceworkQuantity!,
+    remark: form.remark,
+  }
   submitting.value = true
   try {
+    if (formType.value === 'update') {
+      await ProductionRecordApi.updateProductionRecord(payload)
+    } else {
+      await ProductionRecordApi.createProductionRecord(payload)
+    }
+    message.success(formType.value === 'update' ? t('common.updateSuccess') : t('common.createSuccess'))
     emit('success')
     visible.value = false
   } finally {

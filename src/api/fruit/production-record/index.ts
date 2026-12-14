@@ -5,48 +5,50 @@ export interface ProductionRecord {
   id?: number // 编号
   recordNo?: string // 记录号（编码规则 PRODUCTION_RECORD，后端生成）
   productionBatchId?: number // 生产批次（D-07 必选）
+  fruitTypeId?: number // 品种
+  employeeId?: number // 员工
   productionDate?: string // 生产日期 yyyy-MM-dd
   inputWeight?: number // 投入重量 kg（去皮原料量，DECIMAL(12,3)，INV-21 只录投入不录产出）
+  pieceworkQuantity?: number // 去皮去心计件数量（INV-14 PEEL_CORE）
   status?: string // 状态 DRAFT/CONFIRMED/CANCELLED
   remark?: string // 备注
   createTime?: string // 创建时间
 }
 
-/** 混批投入明细（逐批，D-09 一单可投多批次） */
-export interface ProductionInputBatch {
-  batchId: number // 来源批次
-  inputWeight: number // 该批投入重量 kg（DECIMAL(12,3)）
-}
-
-/** 生产计件明细（确认时生成，单价快照，阶段 4 工资结算） */
-export interface ProductionLaborDetail {
-  employeeId: number // 员工
-  processTypeId: number // 工序（PEEL_CORE 去皮去心）
-  pieceworkQty: number // 计件数量 kg
-  unitPrice?: number // 实际执行单价快照（元/kg，取 fruit_piecework_price 默认价，可覆盖，INV-3）
-}
-
-/** 生产记录新建/修改请求（对齐 api-contracts.md POST /fruit/production-record/create） */
+/** 生产记录新建/修改请求（对齐后端 ProductionRecordSaveReqVO：扁平 7 项，不做混批逐批，计件明细 confirm 时后端生成） */
 export interface ProductionRecordSaveReqVO {
   id?: number // 修改时传
-  productionBatchId: number // 生产批次（必填）
+  recordNo?: string // 记录号，空则后端按编码规则生成
+  productionBatchId: number // 生产批次（必填，须 OPEN）
+  fruitTypeId: number // 品种（必填，须与批次品种一致）
+  employeeId: number // 员工（必填）
   productionDate: string // 生产日期（必填）
-  inputWeight: number // 投入重量 kg（必填，该次总投入）
-  inputBatches: ProductionInputBatch[] // 混批逐批（必填，Σ inputWeight = inputWeight）
-  labors: ProductionLaborDetail[] // 计件明细（必填）
+  inputWeight: number // 投入重量 kg（必填，去皮原料量）
+  pieceworkQuantity: number // 去皮去心计件数量（必填，INV-14 PEEL_CORE）
   remark?: string // 备注
 }
 
-/** 生产记录列表查询 */
+/** 生产记录列表查询（对齐后端 ProductionRecordPageReqVO：仅批次/品种/员工/状态） */
 export interface ProductionRecordPageReqVO {
   pageNo: number
   pageSize: number
-  recordNo?: string
-  fruitTypeId?: number
   productionBatchId?: number
+  fruitTypeId?: number
+  employeeId?: number
   status?: string
-  productionDateStart?: string
-  productionDateEnd?: string
+}
+
+/** 生产计件明细（confirm 时后端生成，单价快照 INV-3，结算留阶段 4） */
+export interface ProductionLaborDetail {
+  id?: number
+  productionRecordId?: number // 所属生产记录
+  employeeId?: number // 员工
+  processTypeId?: number // 工序（PEEL_CORE 去皮去心）
+  quantity?: number // 计件数量 kg
+  unitPrice?: number // 单价快照（元/kg，INV-3）
+  settlementStatus?: string // 结算状态 UNSETTLED/SETTLED（阶段 4 结算）
+  remark?: string
+  createTime?: string
 }
 
 /** 计件明细列表查询 */
@@ -56,7 +58,7 @@ export interface ProductionLaborDetailPageReqVO {
   productionRecordId?: number
   employeeId?: number
   processTypeId?: number
-  settleStatus?: string
+  settlementStatus?: string
 }
 
 // 生产记录 API（后端路径 /fruit/production-record）
@@ -66,7 +68,7 @@ export const ProductionRecordApi = {
     return await request.get({ url: `/fruit/production-record/page`, params })
   },
 
-  // 查询生产记录详情（含 inputBatches/labors 子表）
+  // 查询生产记录详情
   getProductionRecord: async (id: number) => {
     return await request.get({ url: `/fruit/production-record/get?id=` + id })
   },
@@ -82,7 +84,6 @@ export const ProductionRecordApi = {
   },
 
   // 确认（DRAFT→CONFIRMED，扣减原料库存 + 更新批次 last_production_date + 生成计件明细 UNSETTLED）
-  // HIGH-4：confirm 只传 id，不重复传明细
   confirmProductionRecord: async (id: number) => {
     return await request.post({ url: `/fruit/production-record/confirm`, params: { id } })
   },
