@@ -1,12 +1,14 @@
 import request from '@/config/axios'
 
-/** 原料库存余额（四维：product×batch×warehouse×location，后端 RespVO 仅 id+quantity） */
+/** 原料库存余额（四维：product×batch×warehouse×location，后端 RespVO 含仓库/库位名称） */
 export interface InventoryBalance {
   id?: number // 编号
   productId?: number // 产品/原料
   batchId?: number // 批次
   warehouseId?: number // 仓库
   locationId?: number // 库位
+  warehouseName?: string // 仓库名称（后端装配）
+  locationName?: string // 库位名称（后端装配）
   quantity?: string // 余额（DECIMAL，字符串）
 }
 
@@ -22,6 +24,8 @@ export interface InventoryTransaction {
   batchId?: number // 批次
   warehouseId?: number // 仓库
   locationId?: number // 库位
+  warehouseName?: string // 仓库名称（后端装配）
+  locationName?: string // 库位名称（后端装配）
   quantity?: string // 变动数量（带正负）
   balanceAfter?: string // 变动后余额
   occurredAt?: string // 发生时间

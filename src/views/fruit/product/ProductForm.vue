@@ -54,16 +54,24 @@
         </el-select>
       </el-form-item>
       <el-form-item label="计量单位" prop="unit">
-        <el-input v-model="formData.unit" placeholder="请输入计量单位" />
+        <el-select v-model="formData.unit" placeholder="请选择计量单位" class="!w-240px">
+          <el-option
+            v-for="dict in getDictOptions('FRUIT_UNIT')"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          />
+        </el-select>
       </el-form-item>
-      <el-form-item label="是否原料" prop="isRawMaterial">
-        <el-switch
-          v-model="formData.isRawMaterial"
-          :active-value="1"
-          :inactive-value="0"
-          active-text="原料"
-          inactive-text="成品"
-        />
+      <el-form-item label="产品分类" prop="category">
+        <el-select v-model="formData.category" placeholder="请选择产品分类" class="!w-240px">
+          <el-option
+            v-for="dict in getDictOptions('FRUIT_PRODUCT_CATEGORY')"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          />
+        </el-select>
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
@@ -87,7 +95,7 @@
   </Dialog>
 </template>
 <script setup lang="ts">
-import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
+import { getIntDictOptions, getDictOptions, DICT_TYPE } from '@/utils/dict'
 import { ProductApi, Product } from '@/api/fruit/product'
 import { TypeApi } from '@/api/fruit/fruit-type'
 import { ProductAttributeApi } from '@/api/fruit/product-attribute'
@@ -111,14 +119,14 @@ const formData = ref({
   name: undefined,
   fruitTypeId: undefined,
   unit: undefined,
-  isRawMaterial: undefined,
+  category: undefined,
   status: undefined,
   remark: undefined
 })
 const formRules = reactive({
   name: [{ required: true, message: '产品名称不能为空', trigger: 'blur' }],
   fruitTypeId: [{ required: true, message: '水果品种不能为空', trigger: 'blur' }],
-  isRawMaterial: [{ required: true, message: '是否原料不能为空', trigger: 'blur' }],
+  category: [{ required: true, message: '产品分类不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
@@ -201,7 +209,7 @@ const resetForm = () => {
     name: undefined,
     fruitTypeId: undefined,
     unit: undefined,
-    isRawMaterial: undefined,
+    category: undefined,
     status: undefined,
     remark: undefined
   }

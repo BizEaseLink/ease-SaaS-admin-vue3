@@ -7,8 +7,8 @@ export interface Product {
           name?: string; // 产品名称（实际经营组合）
           fruitTypeId?: number; // 水果品种编号（fruit_type.id）
           attrValueIds: string; // 属性值组合（逗号分隔属性值 id，管理员手工组合）
-          unit: string; // 计量单位（如 kg）
-          isRawMaterial?: boolean; // 是否原料 SKU（1是 0否）
+          unit: string; // 计量单位（FRUIT_UNIT 字典：kg/jin/ton/box_12_5/box_10/bag_20/piece/basket）
+          category?: string; // 产品分类（FRUIT_PRODUCT_CATEGORY 字典：RAW=原料、SEMI_FINISHED=半成品、FINISHED=成品、OTHER=其他）
           status?: number; // 状态（0开启 1停用）
           remark: string; // 备注
   }

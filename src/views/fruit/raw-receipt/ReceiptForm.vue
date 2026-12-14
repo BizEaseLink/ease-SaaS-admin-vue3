@@ -99,43 +99,50 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="到货重" width="170" fixed="left">
+          <el-table-column label="到货重" width="195" fixed="left">
             <template #default="{ row }">
-              <el-input-number
-                v-model="row.supplierWeight"
-                :precision="3"
-                :min="0.001"
-                :step="1"
-                placeholder="到货重"
-                size="small"
-                @change="onDeductionByWeight(row)"
-              />
+              <div class="unit-cell">
+                <el-input-number
+                  v-model="row.supplierWeight"
+                  :precision="3"
+                  :min="0.001"
+                  :step="1"
+                  placeholder="到货重"
+                  size="small"
+                  @change="onDeductionByWeight(row)"
+                />
+                <span class="unit-suffix">{{ unitLabelOf(row) }}</span>
+              </div>
             </template>
           </el-table-column>
           <el-table-column label="扣减比例" width="160">
             <template #default="{ row }">
               <el-input-number
                 v-model="row.deductionRate"
-                :precision="5"
+                :precision="2"
                 :min="0"
-                :step="0.01"
-                placeholder="比例"
+                :max="100"
+                :step="1"
+                placeholder="%"
                 size="small"
                 @change="onDeductionByRate(row)"
               />
             </template>
           </el-table-column>
-          <el-table-column label="扣减重" width="160">
+          <el-table-column label="扣减重" width="185">
             <template #default="{ row }">
-              <el-input-number
-                v-model="row.deductionWeight"
-                :precision="3"
-                :min="0"
-                :step="1"
-                placeholder="扣减重"
-                size="small"
-                @change="onDeductionByWeight(row)"
-              />
+              <div class="unit-cell">
+                <el-input-number
+                  v-model="row.deductionWeight"
+                  :precision="3"
+                  :min="0"
+                  :step="1"
+                  placeholder="扣减重"
+                  size="small"
+                  @change="onDeductionByWeight(row)"
+                />
+                <span class="unit-suffix">{{ unitLabelOf(row) }}</span>
+              </div>
             </template>
           </el-table-column>
           <el-table-column label="单价" width="150">
@@ -160,12 +167,12 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="净重" width="155" align="right">
+          <el-table-column label="净重" width="175" align="right">
             <template #default="{ row }">
-              <span class="receipt-calc">{{ calcAccepted(row) }}</span>
+              <span class="receipt-calc">{{ calcAccepted(row) }} {{ unitLabelOf(row) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="结算" width="155" align="right">
+          <el-table-column label="结算(元)" width="155" align="right">
             <template #default="{ row }">
               <span class="receipt-calc">{{ calcSettlement(row) }}</span>
             </template>
@@ -218,6 +225,7 @@ import { WarehouseApi } from '@/api/fruit/warehouse'
 import { WarehouseLocationApi } from '@/api/fruit/warehouse-location'
 import { TypeApi } from '@/api/fruit/fruit-type'
 import { ProductApi } from '@/api/fruit/product'
+import { getDictOptions } from '@/utils/dict'
 
 const emit = defineEmits(['success'])
 
@@ -267,7 +275,36 @@ const loadOptions = async () => {
 
 const productOptionsOf = (fruitTypeId?: number) => {
   if (!fruitTypeId) return []
-  return productOptions.value.filter((p) => p.fruitTypeId === fruitTypeId && p.isRawMaterial)
+  return productOptions.value.filter((p) => p.fruitTypeId === fruitTypeId && p.category === 'RAW')
+}
+
+// 计量单位字典：label 展示、factor 换算（与后端 UnitConvertUtil 一致，仅前端辅助计算，后端重算为准）
+const unitLabelMap = new Map(getDictOptions('FRUIT_UNIT').map((u) => [u.value, u.label]))
+const unitFactorMap: Record<string, number> = {
+  kg: 1,
+  jin: 0.5,
+  ton: 1000,
+  box_12_5: 12.5,
+  box_10: 10,
+  bag_20: 20
+}
+// 从所选原料 SKU 带出计量单位
+const productUnit = (productId?: number) =>
+  productOptions.value.find((p) => p.id === productId)?.unit ?? ''
+// 行级单位 label（用于单元格展示）
+const unitLabelOf = (row: ReceiptItem) => {
+  const u = productUnit(row.productId)
+  return u ? (unitLabelMap.get(u) ?? u) : ''
+}
+// 录入数量按单位换算为 kg（COUNT 单位不可换算返回 null）
+const toKg = (qty: number, unit: string): number | null => {
+  const f = unitFactorMap[unit]
+  return f == null ? null : qty * f
+}
+// kg 按单位换算回展示值（编辑回显用，COUNT 单位不可换算返回 null）
+const fromKg = (kg: number, unit: string): number | null => {
+  const f = unitFactorMap[unit]
+  return f == null ? null : kg / f
 }
 
 // 库位随所选仓库前端二次过滤（后端 simple-list 已按 warehouseType=RAW 过滤，这里再按 warehouseId 收敛）
@@ -286,19 +323,19 @@ const onFruitTypeChange = (item: ReceiptItem) => {
   item.productId = undefined
 }
 
-// 扣减比例 → 扣减重量（到货重 × 比例）
+// 扣减比例（百分比，前端展示值）→ 扣减重量（到货重 × 比例/100）
 const onDeductionByRate = (item: ReceiptItem) => {
   if (item.deductionRate != null && item.supplierWeight) {
     item.deductionWeight = Number(
-      (Number(item.supplierWeight) * Number(item.deductionRate)).toFixed(3)
+      (Number(item.supplierWeight) * (Number(item.deductionRate) / 100)).toFixed(3)
     )
   }
 }
-// 扣减重量 → 扣减比例（扣减重 / 到货重）
+// 扣减重量 → 扣减比例（扣减重 / 到货重 × 100，百分比展示）
 const onDeductionByWeight = (item: ReceiptItem) => {
   if (item.deductionWeight != null && item.supplierWeight) {
     item.deductionRate = Number(
-      (Number(item.deductionWeight) / Number(item.supplierWeight)).toFixed(5)
+      ((Number(item.deductionWeight) / Number(item.supplierWeight)) * 100).toFixed(2)
     )
   }
 }
@@ -314,7 +351,10 @@ const calcAccepted = (item: ReceiptItem) => {
 const calcSettlement = (item: ReceiptItem) => {
   const accepted = calcAccepted(item)
   if (accepted === '—' || !item.unitPrice) return '—'
-  return (Number(accepted) * Number(item.unitPrice)).toFixed(2)
+  // 结算 = 净重(kg) × 单价(元/kg)，净重按产品单位换算为 kg
+  const kg = toKg(Number(accepted), productUnit(item.productId))
+  if (kg == null) return '—'
+  return (kg * Number(item.unitPrice)).toFixed(2)
 }
 
 const addItem = () => {
@@ -396,15 +436,19 @@ const open = async (type: string, id?: number) => {
     form.locationId = data.locationId
     form.receiptDate = data.receiptDate
     form.remark = data.remark
-    form.items = (data.items ?? []).map((it) => ({
-      fruitTypeId: it.fruitTypeId,
-      productId: it.productId,
-      supplierWeight: it.supplierWeight != null ? Number(it.supplierWeight) : undefined,
-      deductionRate: it.deductionRate != null ? Number(it.deductionRate) : undefined,
-      deductionWeight: it.deductionWeight != null ? Number(it.deductionWeight) : undefined,
-      unitPrice: it.unitPrice != null ? Number(it.unitPrice) : undefined,
-      deductionReason: it.deductionReason ?? ''
-    }))
+    form.items = (data.items ?? []).map((it) => {
+      const unit = productUnit(it.productId)
+      return {
+        fruitTypeId: it.fruitTypeId,
+        productId: it.productId,
+        // 存储为 kg，回显按产品单位逆换算（避免编辑保存时二次换算导致数据膨胀）
+        supplierWeight: it.supplierWeight != null ? fromKg(Number(it.supplierWeight), unit) ?? undefined : undefined,
+        deductionRate: it.deductionRate != null ? Number(it.deductionRate) * 100 : undefined,
+        deductionWeight: it.deductionWeight != null ? fromKg(Number(it.deductionWeight), unit) ?? undefined : undefined,
+        unitPrice: it.unitPrice != null ? Number(it.unitPrice) : undefined,
+        deductionReason: it.deductionReason ?? ''
+      }
+    })
   }
   visible.value = true
 }
@@ -439,7 +483,8 @@ const handleSubmit = async () => {
         productId: it.productId,
         supplierWeight:
           it.supplierWeight != null ? Number(it.supplierWeight).toFixed(3) : undefined,
-        deductionRate: it.deductionRate != null ? Number(it.deductionRate).toFixed(5) : undefined,
+        deductionRate:
+          it.deductionRate != null ? (Number(it.deductionRate) / 100).toFixed(5) : undefined,
         deductionWeight:
           it.deductionWeight != null ? Number(it.deductionWeight).toFixed(3) : undefined,
         unitPrice: it.unitPrice != null ? Number(it.unitPrice).toFixed(4) : undefined,
@@ -480,8 +525,18 @@ defineExpose({ open })
   margin-bottom: 8px;
   /* 固定表格宽度（=列宽总和），容器不足时由 max-width 压缩，
      列宽不变 → el-table 内部 body-wrapper 横向滚动，fixed="left" 左侧列 sticky 生效 */
-  width: 1480px;
+  width: 1550px;
   max-width: 100%;
+}
+.unit-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.unit-suffix {
+  color: #909399;
+  font-size: calc(12px * var(--app-font-scale));
+  white-space: nowrap;
 }
 .receipt-calc {
   color: #67c23a;

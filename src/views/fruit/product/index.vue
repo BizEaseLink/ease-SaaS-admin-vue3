@@ -67,23 +67,33 @@
         </el-select>
       </el-form-item>
       <el-form-item label="计量单位" prop="unit" class="!w-240px">
-        <el-input
-          v-model="queryParams.unit"
-          placeholder="请输入计量单位"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="是否原料" prop="isRawMaterial" class="!w-240px">
         <el-select
-          v-model="queryParams.isRawMaterial"
-          placeholder="请选择是否原料"
+          v-model="queryParams.unit"
+          placeholder="请选择计量单位"
           clearable
           class="!w-240px"
         >
-          <el-option label="原料" :value="1" />
-          <el-option label="成品" :value="0" />
+          <el-option
+            v-for="dict in getDictOptions('FRUIT_UNIT')"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="产品分类" prop="category" class="!w-240px">
+        <el-select
+          v-model="queryParams.category"
+          placeholder="请选择产品分类"
+          clearable
+          class="!w-240px"
+        >
+          <el-option
+            v-for="dict in getDictOptions('FRUIT_PRODUCT_CATEGORY')"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="状态" prop="status" class="!w-240px">
@@ -167,12 +177,14 @@
           {{ attrValueLabel(scope.row.attrValueIds) }}
         </template>
       </el-table-column>
-      <el-table-column label="计量单位" align="center" prop="unit" />
-      <el-table-column label="是否原料" align="center" prop="isRawMaterial">
+      <el-table-column label="计量单位" align="center">
         <template #default="scope">
-          <el-tag :type="scope.row.isRawMaterial === 1 ? 'success' : 'info'">
-            {{ scope.row.isRawMaterial === 1 ? '原料' : '成品' }}
-          </el-tag>
+          <dict-tag :type="'FRUIT_UNIT'" :value="scope.row.unit" />
+        </template>
+      </el-table-column>
+      <el-table-column label="产品分类" align="center" prop="category">
+        <template #default="scope">
+          <dict-tag :type="'FRUIT_PRODUCT_CATEGORY'" :value="scope.row.category" />
         </template>
       </el-table-column>
       <el-table-column label="状态" align="center" prop="status">
@@ -223,7 +235,7 @@
 </template>
 
 <script setup lang="ts">
-import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
+import { getIntDictOptions, getDictOptions, DICT_TYPE } from '@/utils/dict'
 import { isEmpty } from '@/utils/is'
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
@@ -261,7 +273,7 @@ const queryParams = reactive({
   name: undefined,
   fruitTypeId: undefined,
   unit: undefined,
-  isRawMaterial: undefined,
+  category: undefined,
   status: undefined,
   createTime: []
 })

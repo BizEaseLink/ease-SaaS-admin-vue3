@@ -38,12 +38,12 @@
             <template #default="scope">{{ batchNo(scope.row.batchId) }}</template>
           </el-table-column>
           <el-table-column label="仓库" align="center">
-            <template #default="scope">{{ warehouseName(scope.row.warehouseId) }}</template>
+            <template #default="scope">{{ scope.row.warehouseName || '-' }}</template>
           </el-table-column>
           <el-table-column label="库位" align="center">
-            <template #default="scope">{{ locationName(scope.row.locationId) }}</template>
+            <template #default="scope">{{ scope.row.locationName || '-' }}</template>
           </el-table-column>
-          <el-table-column label="余额" align="center" prop="quantity" />
+          <el-table-column label="余额(kg)" align="center" prop="quantity" />
         </el-table>
         <Pagination :total="balanceTotal" v-model:page="balanceQuery.pageNo" v-model:limit="balanceQuery.pageSize" @pagination="getBalanceList" />
       </el-tab-pane>
@@ -109,13 +109,13 @@
             <template #default="scope">{{ batchNo(scope.row.batchId) }}</template>
           </el-table-column>
           <el-table-column label="仓库" align="center">
-            <template #default="scope">{{ warehouseName(scope.row.warehouseId) }}</template>
+            <template #default="scope">{{ scope.row.warehouseName || '-' }}</template>
           </el-table-column>
           <el-table-column label="库位" align="center">
-            <template #default="scope">{{ locationName(scope.row.locationId) }}</template>
+            <template #default="scope">{{ scope.row.locationName || '-' }}</template>
           </el-table-column>
-          <el-table-column label="变动数量" align="center" prop="quantity" />
-          <el-table-column label="变动后余额" align="center" prop="balanceAfter" />
+          <el-table-column label="变动数量(kg)" align="center" prop="quantity" />
+          <el-table-column label="变动后余额(kg)" align="center" prop="balanceAfter" />
           <el-table-column label="发生时间" align="center" prop="occurredAt" :formatter="dateFormatter" width="170px" />
         </el-table>
         <Pagination :total="transactionTotal" v-model:page="transactionQuery.pageNo" v-model:limit="transactionQuery.pageSize" @pagination="getTransactionList" />
@@ -141,15 +141,13 @@ const SOURCE_TYPES = ['RAW_MATERIAL_RECEIPT', 'PRODUCTION_RECORD', 'STOCK_ADJUST
 
 const activeTab = ref('balance')
 
-// 四维下拉（名称映射）
+// 四维下拉（产品/批次名称本地映射；仓库/库位名称由后端直接返回）
 const productOptions = ref<any[]>([])
 const batchOptions = ref<any[]>([])
 const warehouseOptions = ref<any[]>([])
 const locationOptions = ref<any[]>([])
 const productName = (id?: number) => productOptions.value.find((p) => p.id === id)?.name ?? ''
 const batchNo = (id?: number) => batchOptions.value.find((b) => b.id === id)?.batchNo ?? ''
-const warehouseName = (id?: number) => warehouseOptions.value.find((w) => w.id === id)?.name ?? ''
-const locationName = (id?: number) => locationOptions.value.find((l) => l.id === id)?.name ?? ''
 
 // 余额查询
 const balanceLoading = ref(false)
