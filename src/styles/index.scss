@@ -7,6 +7,43 @@
   width: 100% !important;
 }
 
+/* vxe-table 配色对齐项目 CSS 参数：将 vxe-table 的 CSS 变量映射到 Element Plus 的 --el-*，
+   使 vxe-table 跟随项目主题（明暗、主色）自动联动，不硬编码颜色。
+   :root 覆盖 vxe-table 默认明色值，[data-vxe-ui-theme=dark] 覆盖其默认暗色值，
+   两处均映射到 var(--el-*)；--el-* 随 html.dark 自动切换明暗，实现统一联动 */
+:root,
+[data-vxe-ui-theme='dark'] {
+  --vxe-ui-layout-background-color: var(--el-bg-color);
+  --vxe-ui-font-color: var(--el-text-color-primary);
+  --vxe-ui-font-darken-color: var(--el-text-color-regular);
+  --vxe-ui-font-lighten-color: var(--el-text-color-secondary);
+  --vxe-ui-font-disabled-color: var(--el-text-color-disabled);
+  --vxe-ui-font-primary-color: var(--el-color-primary);
+  --vxe-ui-input-border-color: var(--el-border-color);
+  --vxe-ui-input-disabled-background-color: var(--el-fill-color-light);
+  --vxe-ui-input-disabled-color: var(--el-text-color-placeholder);
+  --vxe-ui-input-placeholder-color: var(--el-text-color-placeholder);
+  --vxe-ui-base-popup-border-color: var(--el-border-color-light);
+  --vxe-ui-loading-background-color: var(--el-mask-color-lighter);
+  --vxe-ui-table-border-color: var(--el-border-color-light);
+  --vxe-ui-table-header-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-header-font-color: var(--el-text-color-primary);
+  --vxe-ui-table-footer-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-footer-font-color: var(--el-text-color-regular);
+  --vxe-ui-table-row-current-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-row-hover-background-color: var(--el-fill-color);
+  --vxe-ui-table-row-hover-current-background-color: var(--el-fill-color);
+  --vxe-ui-table-row-striped-background-color: var(--el-fill-color-lighter);
+  --vxe-ui-table-row-hover-striped-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-column-hover-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-column-current-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-column-hover-current-background-color: var(--el-fill-color);
+  --vxe-ui-table-cell-placeholder-color: var(--el-text-color-placeholder);
+  --vxe-ui-table-validate-error-color: var(--el-color-danger);
+  --vxe-ui-table-validate-error-cell-background-color: var(--el-color-danger-light-9);
+  --vxe-ui-table-validate-error-theme-normal-background-color: var(--el-color-danger-light-9);
+}
+
 /* nprogress 适配 element-plus 的主题色 */
 #nprogress {
   & .bar {

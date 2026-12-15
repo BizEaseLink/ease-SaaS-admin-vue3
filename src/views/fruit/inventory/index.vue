@@ -125,7 +125,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { InventoryApi, type InventoryBalance, type InventoryTransaction } from '@/api/fruit/inventory'
 import { ProductApi } from '@/api/fruit/product'
 import { WarehouseApi } from '@/api/fruit/warehouse'
@@ -225,6 +225,15 @@ const resetTransactionQuery = () => {
   transactionFormRef.value.resetFields()
   handleTransactionQuery()
 }
+
+// 切换 tab 时刷新对应列表：切到流水才加载流水，切到余额才加载余额，每次切换都重新拉取
+watch(activeTab, (tab) => {
+  if (tab === 'balance') {
+    getBalanceList()
+  } else if (tab === 'transaction') {
+    getTransactionList()
+  }
+})
 
 onMounted(async () => {
   const [products, warehouses, locations, batches] = await Promise.all([
