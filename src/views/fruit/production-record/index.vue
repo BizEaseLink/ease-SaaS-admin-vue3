@@ -61,7 +61,7 @@
             确认
           </el-button>
           <el-button link type="warning" v-if="scope.row.status === 'CONFIRMED'" @click="handleCancel(scope.row)" v-hasPermi="['fruit:production-record:cancel']">
-            反确认
+            撤销确认
           </el-button>
           <el-button link type="danger" v-if="scope.row.status === 'DRAFT'" @click="handleDelete(scope.row.id)" v-hasPermi="['fruit:production-record:delete']">
             删除
@@ -158,10 +158,10 @@ const handleConfirm = async (row: any) => {
   } catch {}
 }
 
-// 反确认（CONFIRMED→CANCELLED，冲回投入流水与计件明细）
+// 撤销确认（CONFIRMED→CANCELLED，冲回投入流水与计件明细）
 const handleCancel = async (row: any) => {
   try {
-    await message.confirm(`反确认生产记录 ${row.recordNo}？将冲回投入流水与计件明细。`)
+    await message.confirm(`撤销确认生产记录 ${row.recordNo}？将冲回投入流水与计件明细。`)
     await ProductionRecordApi.cancelProductionRecord(row.id)
     message.success(t('common.opSuccess'))
     await getList()

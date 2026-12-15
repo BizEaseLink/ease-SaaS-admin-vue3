@@ -108,7 +108,7 @@ export const ProductionRecordApi = {
     return await request.post({ url: `/fruit/production-record/confirm`, params: { id } })
   },
 
-  // 反确认（CONFIRMED→CANCELLED，冲回投入流水与计件明细）
+  // 撤销确认（CONFIRMED→CANCELLED，冲回投入流水与计件明细）
   cancelProductionRecord: async (id: number) => {
     return await request.post({ url: `/fruit/production-record/cancel`, params: { id } })
   },

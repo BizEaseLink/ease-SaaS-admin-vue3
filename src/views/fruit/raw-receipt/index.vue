@@ -79,7 +79,7 @@
             @click="handleCancel(scope.row)"
             v-hasPermi="['fruit:raw-receipt:cancel']"
           >
-            反确认
+            撤销确认
           </el-button>
         </template>
       </el-table-column>
@@ -112,7 +112,7 @@ const { t } = useI18n()
 const STATUS_OPTIONS = [
   { value: 'DRAFT', label: '草稿' },
   { value: 'CONFIRMED', label: '已确认' },
-  { value: 'CANCELLED', label: '已反确认' },
+  { value: 'CANCELLED', label: '已撤销' },
 ]
 const STATUS_TAG: Record<string, string> = { DRAFT: '', CONFIRMED: 'success', CANCELLED: 'info' }
 const statusLabel = (status?: string) => STATUS_OPTIONS.find((s) => s.value === status)?.label ?? status ?? ''
@@ -185,7 +185,7 @@ const handleConfirm = async (row: RawMaterialReceipt) => {
 
 const handleCancel = async (row: RawMaterialReceipt) => {
   try {
-    await message.confirm(`反确认验收单 ${row.receiptNo}？将冲回入库流水（需批次余额足够）。`)
+    await message.confirm(`撤销确认验收单 ${row.receiptNo}？将冲回入库流水（需批次余额足够）。`)
     await RawMaterialReceiptApi.cancelRawMaterialReceipt(row.id!)
     message.success(t('common.opSuccess'))
     await getList()

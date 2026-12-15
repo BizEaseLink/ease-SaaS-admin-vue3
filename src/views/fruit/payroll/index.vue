@@ -61,7 +61,7 @@
             确认
           </el-button>
           <el-button link type="warning" v-if="scope.row.status === 'CONFIRMED'" @click="handleCancel(scope.row)" v-hasPermi="['fruit:payroll:cancel']">
-            反确认
+            撤销确认
           </el-button>
           <el-button link type="danger" v-if="scope.row.status === 'CONFIRMED'" @click="handleAdjust(scope.row)" v-hasPermi="['fruit:payroll-adjustment:create']">
             调整
@@ -176,10 +176,10 @@ const handleConfirm = async (row: any) => {
   }
 }
 
-// 反确认（CONFIRMED→CANCELLED，计件明细回退 UNSETTLED）
+// 撤销确认（CONFIRMED→CANCELLED，计件明细回退 UNSETTLED）
 const handleCancel = async (row: any) => {
   try {
-    await message.confirm(`反确认结算单 ${row.payrollNo}？将回退计件明细的结算状态。`)
+    await message.confirm(`撤销确认结算单 ${row.payrollNo}？将回退计件明细的结算状态。`)
   } catch {
     return
   }
@@ -188,7 +188,7 @@ const handleCancel = async (row: any) => {
     message.success(t('common.opSuccess'))
     await getList()
   } catch (e) {
-    message.error((e as any)?.message || '反确认失败')
+    message.error((e as any)?.message || '撤销确认失败')
   }
 }
 

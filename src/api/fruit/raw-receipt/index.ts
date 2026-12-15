@@ -51,7 +51,7 @@ export const RawMaterialReceiptApi = {
     return await request.post({ url: `/fruit/raw-receipt/create`, data })
   },
 
-  // 修改验收草稿（仅 DRAFT 态可改，确认后走反确认）
+  // 修改验收草稿（仅 DRAFT 态可改，确认后走撤销确认）
   updateRawMaterialReceipt: async (data: RawMaterialReceipt) => {
     return await request.put({ url: `/fruit/raw-receipt/update`, data })
   },
@@ -61,7 +61,7 @@ export const RawMaterialReceiptApi = {
     return await request.post({ url: `/fruit/raw-receipt/confirm`, params: { id } })
   },
 
-  // 反确认（CONFIRMED→CANCELLED，校验批次余额 ≥ 入库量）；id 走 query
+  // 撤销确认（CONFIRMED→CANCELLED，校验批次余额 ≥ 入库量）；id 走 query
   cancelRawMaterialReceipt: async (id: number) => {
     return await request.post({ url: `/fruit/raw-receipt/cancel`, params: { id } })
   },
