@@ -158,13 +158,15 @@ const hasPreview = ref(false)
 const detailList = ref<any[]>([])
 
 // 明细合计（金额 = 数量 × 实际单价，INV-1 十进制，禁浮点直接展示）
-const calcDetailAmount = (row: any) => {
+// 以"分"为整数累加再转元，避免浮点误差（reviewer L3）
+const calcDetailCents = (row: any) => {
   const qty = Number(row.quantity || 0)
   const price = Number(row.overrideUnitPrice ?? row.unitPrice ?? 0)
-  return (qty * price).toFixed(2)
+  return Math.round(qty * price * 100)
 }
+const calcDetailAmount = (row: any) => (calcDetailCents(row) / 100).toFixed(2)
 const totalAmount = computed(() =>
-  detailList.value.reduce((sum, row) => sum + Number(calcDetailAmount(row)), 0).toFixed(2)
+  (detailList.value.reduce((sum, row) => sum + calcDetailCents(row), 0) / 100).toFixed(2)
 )
 
 // 日期列：取预览明细中 distinct 生产日期（扣款/补助按日 SINGLE 粒度）
@@ -198,24 +200,28 @@ const buildGrid = () => {
 const deductionGrid = ref<any[]>([])
 const subsidyGrid = ref<any[]>([])
 
-const calcGridTotal = (grid: any[]) =>
+// 网格金额以"分"为整数累加，避免浮点误差（reviewer L3）
+const calcGridCents = (grid: any[]) =>
   grid.reduce(
     (sum, row) =>
       sum +
-      Number(row.monthly || 0) +
-      dateColumns.value.reduce((s, d) => s + Number(row[d] || 0), 0),
+      Math.round(Number(row.monthly || 0) * 100) +
+      dateColumns.value.reduce((s, d) => s + Math.round(Number(row[d] || 0) * 100), 0),
     0
   )
-const deductionTotal = computed(() => calcGridTotal(deductionGrid.value).toFixed(2))
-const subsidyTotal = computed(() => calcGridTotal(subsidyGrid.value).toFixed(2))
+const deductionTotal = computed(() => (calcGridCents(deductionGrid.value) / 100).toFixed(2))
+const subsidyTotal = computed(() => (calcGridCents(subsidyGrid.value) / 100).toFixed(2))
 const netAmount = computed(() =>
-  (Number(totalAmount.value) - Number(deductionTotal.value) + Number(subsidyTotal.value)).toFixed(2)
+  ((Number(totalAmount.value) * 100 - Number(deductionTotal.value) * 100 + Number(subsidyTotal.value) * 100) / 100).toFixed(2)
 )
 
 // 网格行小计（响应式更新）
 const refreshSubtotal = (grid: any[]) => {
   grid.forEach((row) => {
-    const s = Number(row.monthly || 0) + dateColumns.value.reduce((acc, d) => acc + Number(row[d] || 0), 0)
+    const s =
+      (Math.round(Number(row.monthly || 0) * 100) +
+        dateColumns.value.reduce((acc, d) => acc + Math.round(Number(row[d] || 0) * 100), 0)) /
+      100
     row.subtotal = s.toFixed(2)
   })
 }
