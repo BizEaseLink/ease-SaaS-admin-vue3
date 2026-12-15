@@ -61,6 +61,26 @@ export interface ProductionLaborDetailPageReqVO {
   settlementStatus?: string
 }
 
+/** 计件明细汇总行（BE-4.3 summary 端点：按员工/日期/批次/工序汇总数量、金额） */
+export interface ProductionLaborDetailSummary {
+  employeeId?: number
+  employeeName?: string
+  productionDate?: string
+  processTypeId?: number
+  processTypeName?: string
+  quantity?: string // 汇总数量（DECIMAL 字符串）
+  amount?: string // 汇总金额（DECIMAL 字符串）
+}
+
+/** 计件明细汇总查询 */
+export interface ProductionLaborDetailSummaryReqVO {
+  employeeId?: number
+  processTypeId?: number
+  settlementStatus?: string
+  productionDateStart?: string
+  productionDateEnd?: string
+}
+
 // 生产记录 API（后端路径 /fruit/production-record）
 export const ProductionRecordApi = {
   // 查询生产记录分页
@@ -104,5 +124,10 @@ export const ProductionLaborDetailApi = {
   // 查询计件明细分页
   getProductionLaborDetailPage: async (params: ProductionLaborDetailPageReqVO) => {
     return await request.get({ url: `/fruit/production-labor-detail/page`, params })
+  },
+
+  // 查询计件明细汇总（按员工/日期/工序，数量+金额；权限 fruit:production-labor-detail:query）
+  getProductionLaborDetailSummary: async (params: ProductionLaborDetailSummaryReqVO) => {
+    return await request.get({ url: `/fruit/production-labor-detail/summary`, params })
   },
 }

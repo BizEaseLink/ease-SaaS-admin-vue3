@@ -62,6 +62,9 @@ importers:
       '@vueuse/core':
         specifier: 14.4.0
         version: 14.4.0(vue@3.5.41(typescript@6.0.3))
+      '@vxe-ui/core':
+        specifier: ^4.5.18
+        version: 4.5.18(vue@3.5.41(typescript@6.0.3))
       '@wangeditor-next/editor':
         specifier: ^5.7.0
         version: 5.7.16
@@ -227,9 +230,15 @@ importers:
       vuedraggable:
         specifier: ^4.1.0
         version: 4.1.0(vue@3.5.41(typescript@6.0.3))
+      vxe-table:
+        specifier: ^4.24.16
+        version: 4.24.16
       web-storage-cache:
         specifier: ^1.1.1
         version: 1.1.1
+      xe-utils:
+        specifier: ^4.4.1
+        version: 4.4.1
       xgplayer:
         specifier: 3.0.20
         version: 3.0.20(core-js@3.51.0)
@@ -2306,6 +2315,11 @@ packages:
     peerDependencies:
       vue: ^3.5.0
 
+  '@vxe-ui/core@4.5.18':
+    resolution: {integrity: sha512-CvcaUZDtsQn9z3EKnal4vR0hDpVskVhuoE2uAj2VzXGkNrRw4EnDAax/MS7MU0WvbgmrhIDE8Tgc8jThPG0qMQ==}
+    peerDependencies:
+      vue: ^3.2.0
+
   '@wangeditor-next/basic-modules@3.0.3':
     resolution: {integrity: sha512-Z+nBFCsgToh4Mx1zPX6QpIx4VJenuNXFQnEIoPbNR/b29gXEfL1Lnvj/sYDdq8tiLDxhryq175gvRlZyuwEq7w==}
     peerDependencies:
@@ -2999,6 +3013,9 @@ packages:
 
   dom-walk@0.1.2:
     resolution: {integrity: sha512-6QvTW9mrGeIegrFXdtQi9pk7O/nSK6lSdXW2eqUspN5LWD7UTji2Fqw5V2YLjBpHEoU9Xl/eUWNpDeZvoyOv2w==}
+
+  dom-zindex@1.0.8:
+    resolution: {integrity: sha512-n6UB0BU5pltbvMWNu3zZqnLO35uFvOjTBO/s2GiPbdnfhyVGYLhLxynou/B2QSQEPJR4d398/0jbUZHLNiOmfA==}
 
   dom7@4.0.6:
     resolution: {integrity: sha512-emjdpPLhpNubapLFdjNL9tP06Sr+GZkrIHEXLWvOGsytACUrkbeIdjO5g77m00BrHTznnlcNqgmn7pCN192TBA==}
@@ -5182,6 +5199,9 @@ packages:
     peerDependencies:
       vue: ^3.0.1
 
+  vxe-table@4.24.16:
+    resolution: {integrity: sha512-wDnOIZRi0LpjfLlzim1wjUzmiEOVkYMvvVMPpJOzdks3YfjQQ61J6GcMkzTGIXYNTKsnBivZQzQJsV3fOUtPYQ==}
+
   w3c-keyname@2.2.8:
     resolution: {integrity: sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ==}
 
@@ -5248,6 +5268,9 @@ packages:
   write-file-atomic@7.0.1:
     resolution: {integrity: sha512-OTIk8iR8/aCRWBqvxrzxR0hgxWpnYBblY1S5hDWBQfk/VFmJwzmJgQFN3WsoUKHISv2eAwe+PpbUzyL1CKTLXg==}
     engines: {node: ^20.17.0 || >=22.9.0}
+
+  xe-utils@4.4.1:
+    resolution: {integrity: sha512-l7YJifou0a3JhUtfRE9m4p29NnewYiYkukE2W40/9gH4ubNTNkTBOMl4hrmTECXyGMdPYk0h9xcZu0Txc39URg==}
 
   xgplayer-subtitles@3.0.20:
     resolution: {integrity: sha512-I1bjsIY+aKOrhYQspLdneOkYg+Vf4cJVGPnDSFnNebnxXl9Mhz5SEpWGzYizMYxL9UvsQ9pgjeEY0o4hkwM+kQ==}
@@ -7459,6 +7482,12 @@ snapshots:
     dependencies:
       vue: 3.5.41(typescript@6.0.3)
 
+  '@vxe-ui/core@4.5.18(vue@3.5.41(typescript@6.0.3))':
+    dependencies:
+      dom-zindex: 1.0.8
+      vue: 3.5.41(typescript@6.0.3)
+      xe-utils: 4.4.1
+
   '@wangeditor-next/basic-modules@3.0.3(@wangeditor-next/core@1.9.5(@uppy/core@5.2.0)(@uppy/xhr-upload@5.2.0(@uppy/core@5.2.0))(dom7@4.0.6)(is-hotkey@0.2.1)(lodash.camelcase@4.3.0)(lodash.clonedeep@4.5.0)(lodash.debounce@4.0.8)(lodash.foreach@4.5.0)(lodash.throttle@4.1.1)(lodash.toarray@4.4.0)(nanoid@5.1.16)(slate@0.124.1)(snabbdom@3.6.4))(dom7@4.0.6)(lodash.throttle@4.1.1)(nanoid@5.1.16)(slate@0.124.1)(snabbdom@3.6.4)':
     dependencies:
       '@wangeditor-next/core': 1.9.5(@uppy/core@5.2.0)(@uppy/xhr-upload@5.2.0(@uppy/core@5.2.0))(dom7@4.0.6)(is-hotkey@0.2.1)(lodash.camelcase@4.3.0)(lodash.clonedeep@4.5.0)(lodash.debounce@4.0.8)(lodash.foreach@4.5.0)(lodash.throttle@4.1.1)(lodash.toarray@4.4.0)(nanoid@5.1.16)(slate@0.124.1)(snabbdom@3.6.4)
@@ -8212,6 +8241,8 @@ snapshots:
       entities: 4.5.0
 
   dom-walk@0.1.2: {}
+
+  dom-zindex@1.0.8: {}
 
   dom7@4.0.6:
     dependencies:
@@ -10496,6 +10527,8 @@ snapshots:
       sortablejs: 1.14.0
       vue: 3.5.41(typescript@6.0.3)
 
+  vxe-table@4.24.16: {}
+
   w3c-keyname@2.2.8: {}
 
   wangeditor@4.7.15:
@@ -10561,6 +10594,8 @@ snapshots:
   write-file-atomic@7.0.1:
     dependencies:
       signal-exit: 4.1.0
+
+  xe-utils@4.4.1: {}
 
   xgplayer-subtitles@3.0.20(core-js@3.51.0):
     dependencies:

@@ -19,6 +19,10 @@ import { setupGlobCom } from '@/components'
 // 引入 element-plus
 import { setupElementPlus } from '@/plugins/elementPlus'
 
+// 引入 vxe-table（FE-4.2 扣款/补助可编辑网格，D24）
+import VxeUITable from 'vxe-table'
+import 'vxe-table/lib/style.css'
+
 // 引入全局样式
 import '@/styles/index.scss'
 
@@ -58,6 +62,8 @@ const setupAll = async () => {
   setupGlobCom(app)
 
   setupElementPlus(app)
+
+  app.use(VxeUITable)
 
   // form-create 改为在使用表单的页面按需安装（见 @/plugins/formCreate 的 useFormCreate），
   // 这里提前声明它全局 mixin 中的 formCreateInject 属性，避免已渲染过的组件将其透传为 DOM 属性

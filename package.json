@@ -42,6 +42,7 @@
     "@vue-flow/minimap": "^1.5.4",
     "@vue/devtools-api": "8.1.5",
     "@vueuse/core": "14.4.0",
+    "@vxe-ui/core": "^4.5.18",
     "@wangeditor-next/editor": "^5.7.0",
     "@wangeditor-next/editor-for-vue": "^5.1.14",
     "@wangeditor-next/plugin-mention": "^2.0.0",
@@ -97,7 +98,9 @@
     "vue3-print-nb": "^0.1.4",
     "vue3-signature": "^0.4.4",
     "vuedraggable": "^4.1.0",
+    "vxe-table": "^4.24.16",
     "web-storage-cache": "^1.1.1",
+    "xe-utils": "^4.4.1",
     "xgplayer": "3.0.20",
     "xml-js": "^1.6.11"
   },
