@@ -54,13 +54,30 @@
       <el-table-column label="金额" align="center" prop="amount" v-if="canQueryAmount" />
       <el-table-column label="原因" align="center" prop="reason" />
     </el-table>
+
+    <el-divider content-position="left">补差明细</el-divider>
+    <el-table :data="adjustmentItems" border size="small" :show-overflow-tooltip="true" max-height="220">
+      <el-table-column label="员工" align="center">
+        <template #default="scope">{{ scope.row.employeeId ? employeeName(scope.row.employeeId) : '不挂个人（整单）' }}</template>
+      </el-table-column>
+      <el-table-column label="类型" align="center">
+        <template #default="scope">
+          <el-tag :type="scope.row.type === 'SUBSIDY' ? 'success' : 'danger'">
+            {{ scope.row.type === 'SUBSIDY' ? '补助' : '扣款' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="项名称" align="center" prop="itemName" />
+      <el-table-column label="金额" align="center" prop="amount" v-if="canQueryAmount" />
+      <el-table-column label="原因" align="center" prop="reason" />
+    </el-table>
   </Dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { Dialog } from '@/components/Dialog'
-import { PayrollApi } from '@/api/fruit/payroll'
+import { PayrollApi, PayrollAdjustmentApi } from '@/api/fruit/payroll'
 import { EmployeeApi } from '@/api/fruit/employee'
 import { TypeApi } from '@/api/fruit/fruit-type'
 import { ProcessTypeApi } from '@/api/fruit/process-type'
@@ -91,6 +108,7 @@ const loading = ref(false)
 const canQueryAmount = ref(false)
 const detail = ref<any>({})
 const deductions = ref<any[]>([])
+const adjustmentItems = ref<any[]>([])
 
 const open = async (id: number, canAmount: boolean) => {
   dialogVisible.value = true
@@ -98,16 +116,19 @@ const open = async (id: number, canAmount: boolean) => {
   canQueryAmount.value = canAmount
   detail.value = {}
   deductions.value = []
+  adjustmentItems.value = []
   try {
     const data = canAmount ? await PayrollApi.getPayrollAmount(id) : await PayrollApi.getPayroll(id)
     detail.value = data ?? {}
-    // 明细快照与扣款/补助行（后端独立端点）
-    const [details, ded] = await Promise.all([
+    // 明细快照、扣款/补助行、补差明细（后端独立端点）
+    const [details, ded, adj] = await Promise.all([
       PayrollApi.getPayrollDetails(id).catch(() => []),
       PayrollApi.getPayrollDeductions(id).catch(() => []),
+      PayrollAdjustmentApi.getPayrollAdjustmentItems(id).catch(() => []),
     ])
     detail.value.details = details ?? []
     deductions.value = ded ?? []
+    adjustmentItems.value = adj ?? []
   } catch {
     message.error('获取结算单详情失败')
   } finally {

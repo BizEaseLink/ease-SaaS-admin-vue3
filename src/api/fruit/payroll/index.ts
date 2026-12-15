@@ -14,7 +14,7 @@ export interface Payroll {
   employeeScope?: string // 员工范围描述（全部/指定）
   confirmUser?: string // 确认人
   confirmTime?: string // 确认时间
-  cancelReason?: string // 反确认原因
+  cancelReason?: string // 撤销确认原因
   remark?: string // 备注
   createTime?: string // 创建时间
 }
@@ -49,11 +49,24 @@ export interface PayrollDeduction {
 export interface PayrollAdjustment {
   id?: number
   payrollId?: number // 原结算单
+  payrollNo?: string // 原结算单号（后端回填，列表展示用）
   type?: string // SUPPLEMENT 补差 / REVERSE 冲销
   adjustAmount?: string // 调整额（DECIMAL 字符串，补差为正/负，冲销为负）
   reason?: string // 原因
-  createUser?: string // 创建人
+  creator?: string // 创建人
   createTime?: string // 创建时间
+}
+
+/** 补差明细行（SUPPLEMENT 用，可挂员工或不挂个人=整单） */
+export interface PayrollAdjustmentItem {
+  id?: number
+  adjustmentId?: number // 调整单编号
+  payrollId?: number // 原结算单编号
+  employeeId?: number | null // 员工编号（空=不挂个人/整单）
+  type?: string // DEDUCTION 扣款 / SUBSIDY 补助
+  itemName?: string // 项名称
+  amount?: string // 金额（正数，DECIMAL 字符串）
+  reason?: string // 原因
 }
 
 /** 结算预览请求（POST /fruit/payroll/preview，不锁定） */
@@ -149,7 +162,7 @@ export const PayrollApi = {
     return await request.post({ url: `/fruit/payroll/confirm`, params: { id } })
   },
 
-  // 反确认（CONFIRMED→CANCELLED，计件明细回退 UNSETTLED；只传 id）
+  // 撤销确认（CONFIRMED→CANCELLED，计件明细回退 UNSETTLED；只传 id）
   cancelPayroll: async (id: number) => {
     return await request.post({ url: `/fruit/payroll/cancel`, params: { id } })
   },
@@ -158,11 +171,14 @@ export const PayrollApi = {
 // 工资调整单 API（后端路径 /fruit/payroll-adjustment）
 export const PayrollAdjustmentApi = {
   // 新建调整单（对已结算 payroll 补差/冲销，记录原因，不改写已结明细 INV-9）
+  // 补差：传 items 明细（扣款项/补助项，可挂员工或不挂个人），adjustAmount 后端由明细合计计算，可不传
+  // 冲销：adjustAmount 必填负数，忽略 items
   createPayrollAdjustment: async (data: {
     payrollId: number
     type: string // SUPPLEMENT / REVERSE
-    adjustAmount: string
+    adjustAmount?: string
     reason: string
+    items?: PayrollAdjustmentItem[] // 补差明细（SUPPLEMENT 必填）
   }) => {
     return await request.post({ url: `/fruit/payroll-adjustment/create`, data })
   },
@@ -170,5 +186,10 @@ export const PayrollAdjustmentApi = {
   // 查询调整单分页
   getPayrollAdjustmentPage: async (params: PayrollAdjustmentPageReqVO) => {
     return await request.get({ url: `/fruit/payroll-adjustment/page`, params })
+  },
+
+  // 查询某结算单下的全部补差明细（工资条展示用，后端 /fruit/payroll-adjustment/list-by-payroll）
+  getPayrollAdjustmentItems: async (payrollId: number) => {
+    return await request.get({ url: `/fruit/payroll-adjustment/list-by-payroll`, params: { payrollId } })
   },
 }
