@@ -48,19 +48,58 @@
             </span>
           </template>
         </el-alert>
-        <el-table v-else :data="detailList" border size="small" :show-overflow-tooltip="true" max-height="320">
-          <el-table-column label="员工" align="center" width="100">
-            <template #default="scope">{{ employeeName(scope.row.employeeId) }}</template>
+        <el-table
+          v-else
+          :data="employeeGroups"
+          row-key="employeeId"
+          :expand-row-keys="expandedEmployees"
+          border
+          size="small"
+          :show-overflow-tooltip="true"
+          max-height="480"
+        >
+          <el-table-column type="expand">
+            <template #default="{ row }">
+              <div class="pl-32px pr-15px pb-10px">
+                <div
+                  v-for="prod in row.products"
+                  :key="prod.fruitTypeId"
+                  class="flex items-center justify-between py-6px border-t border-gray-200"
+                >
+                  <span class="text-sm">
+                    <span class="font-medium">{{ prod.fruitTypeName }}</span>
+                    <span class="text-gray-500 ml-15px">总量：{{ prod.quantity }}　总金额：{{ prod.amount }} 元</span>
+                  </span>
+                  <el-button type="primary" link size="small" @click="openDetailDialog(row, prod)">
+                    <Icon icon="ep:document" class="mr-3px" /> 详情
+                  </el-button>
+                </div>
+              </div>
+            </template>
           </el-table-column>
-          <el-table-column label="品种" align="center" width="100">
-            <template #default="scope">{{ fruitTypeName(scope.row.fruitTypeId) }}</template>
+          <el-table-column label="员工" align="center" min-width="140">
+            <template #default="scope">{{ scope.row.employeeName }}</template>
           </el-table-column>
-          <el-table-column label="工序" align="center" width="100">
-            <template #default="scope">{{ processTypeName(scope.row.processTypeId) }}</template>
+          <el-table-column label="计件小计（元）" align="center" width="140">
+            <template #default="scope">{{ scope.row.amount }}</template>
           </el-table-column>
+        </el-table>
+        <div class="text-right mt-10px text-lg font-bold">
+          计件总额：{{ totalAmount }}
+        </div>
+      </el-card>
+
+      <!-- 计件明细详情弹窗：某员工某品种每天每次内容，可改数量与单价，金额联动 -->
+      <Dialog v-model="detailDialogVisible" :title="detailDialogTitle" width="860px">
+        <el-table :data="detailDialogRows" border size="small" max-height="380" show-overflow-tooltip>
           <el-table-column label="生产日期" align="center" prop="productionDate" width="110" />
-          <el-table-column label="数量(kg)" align="center" prop="quantity" width="100" />
-          <el-table-column label="默认单价" align="center" prop="unitPrice" width="100" />
+          <el-table-column label="工序" align="center" prop="processTypeName" width="110" />
+          <el-table-column label="数量(kg)" align="center" width="130">
+            <template #default="scope">
+              <el-input-number v-model="scope.row.overrideQuantity" :controls="false" :precision="3" :min="0" size="small" class="!w-110px" />
+            </template>
+          </el-table-column>
+          <el-table-column label="默认单价" align="center" prop="unitPrice" width="90" />
           <el-table-column label="实际单价" align="center" width="130">
             <template #default="scope">
               <el-input-number v-model="scope.row.overrideUnitPrice" :controls="false" :precision="4" :min="0" size="small" class="!w-110px" />
@@ -71,9 +110,9 @@
           </el-table-column>
         </el-table>
         <div class="text-right mt-10px text-lg font-bold">
-          计件总额：{{ totalAmount }}
+          小计：{{ detailDialogTotal }}
         </div>
-      </el-card>
+      </Dialog>
 
       <!-- 扣款：每项一列，可按员工个性化修改 -->
       <el-card shadow="never" class="mb-15px">
@@ -148,6 +187,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { Dialog } from '@/components/Dialog'
 import { PayrollApi } from '@/api/fruit/payroll'
 import { EmployeeApi } from '@/api/fruit/employee'
 import { TypeApi } from '@/api/fruit/fruit-type'
@@ -183,7 +223,7 @@ const detailList = ref<any[]>([])
 // 明细合计（金额 = 数量 × 实际单价，INV-1 十进制，禁浮点直接展示）
 // 以"分"为整数累加再转元，避免浮点误差（reviewer L3）
 const calcDetailCents = (row: any) => {
-  const qty = Number(row.quantity || 0)
+  const qty = Number(row.overrideQuantity ?? row.quantity || 0)
   const price = Number(row.overrideUnitPrice ?? row.unitPrice ?? 0)
   return Math.round(qty * price * 100)
 }
@@ -191,6 +231,41 @@ const calcDetailAmount = (row: any) => (calcDetailCents(row) / 100).toFixed(2)
 const totalAmount = computed(() =>
   (detailList.value.reduce((sum, row) => sum + calcDetailCents(row), 0) / 100).toFixed(2)
 )
+
+// 计件明细层级：员工分组 → 员工块内按水果品种二级分组
+const employeeGroups = computed(() => {
+  const empMap = new Map<number, any>()
+  detailList.value.forEach((r) => {
+    let emp = empMap.get(r.employeeId)
+    if (!emp) {
+      emp = { employeeId: r.employeeId, employeeName: employeeName(r.employeeId), amount: '0.00', products: [] }
+      empMap.set(r.employeeId, emp)
+    }
+    let prod = emp.products.find((p: any) => p.fruitTypeId === r.fruitTypeId)
+    if (!prod) {
+      prod = { fruitTypeId: r.fruitTypeId, fruitTypeName: fruitTypeName(r.fruitTypeId), quantity: 0, amount: '0.00', rows: [] }
+      emp.products.push(prod)
+    }
+    prod.rows.push(r)
+  })
+  const result = Array.from(empMap.values())
+  result.forEach((emp: any) => {
+    emp.products.forEach((prod: any) => {
+      const cents = prod.rows.reduce((s: number, row: any) => s + calcDetailCents(row), 0)
+      prod.quantity = prod.rows
+        .reduce((s: number, row: any) => s + Number(row.overrideQuantity ?? row.quantity || 0), 0)
+        .toFixed(3)
+      prod.amount = (cents / 100).toFixed(2)
+      emp.amount = (
+        emp.products.reduce((s: number, p: any) => s + Math.round(Number(p.amount) * 100), 0) / 100
+      ).toFixed(2)
+    })
+  })
+  return result
+})
+
+// 展开的员工编号（默认全部展开，显示产品二级明细）
+const expandedEmployees = ref<number[]>([])
 
 // 扣款/补助项列表（每项 = 网格一列）
 const deductionItems = ref<{ name: string }[]>([])
@@ -310,10 +385,14 @@ const handlePreview = async () => {
       periodEnd: formData.periodEnd,
       employeeIds: formData.employeeIds.length > 0 ? formData.employeeIds : undefined,
     })
-    detailList.value = data ?? []
+    detailList.value = (data ?? []).map((r: any) => ({
+      ...r,
+      overrideQuantity: r.overrideQuantity ?? r.quantity,
+    }))
     if (detailList.value.length === 0) {
       message.info('该区间无未结算计件明细。计件明细在生产记录确认（confirm）时生成，请先在生产端确认相关生产记录；如需结算其他区间，请调整起止日期后重试。')
     }
+    expandedEmployees.value = detailList.value.map((r: any) => r.employeeId)
     deductionGrid.value = buildGrid(deductionItems.value)
     subsidyGrid.value = buildGrid(subsidyItems.value)
     refreshSubtotal(deductionGrid.value, deductionItems.value)
@@ -338,12 +417,26 @@ const collectDeductions = (grid: any[], items: { name: string }[], type: string)
   return rows
 }
 
+// 计件明细详情弹窗：某员工某品种每天每次内容
+const detailDialogVisible = ref(false)
+const detailDialogTitle = ref('')
+const detailDialogRows = ref<any[]>([])
+const detailDialogTotal = computed(() =>
+  (detailDialogRows.value.reduce((sum, row) => sum + calcDetailCents(row), 0) / 100).toFixed(2)
+)
+const openDetailDialog = (emp: any, prod: any) => {
+  detailDialogTitle.value = `计件明细详情 - ${emp.employeeName} / ${prod.fruitTypeName}`
+  detailDialogRows.value = prod.rows
+  detailDialogVisible.value = true
+}
+
 const buildPayrollPayload = () => ({
   periodStart: formData.periodStart,
   periodEnd: formData.periodEnd,
   details: detailList.value.map((r) => ({
     productionLaborDetailId: r.productionLaborDetailId,
     overrideUnitPrice: r.overrideUnitPrice != null ? String(r.overrideUnitPrice) : undefined,
+    overrideQuantity: r.overrideQuantity != null ? String(r.overrideQuantity) : undefined,
   })),
   deductions: collectDeductions(deductionGrid.value, deductionItems.value, 'DEDUCTION'),
   subsidies: collectDeductions(subsidyGrid.value, subsidyItems.value, 'SUBSIDY'),

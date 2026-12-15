@@ -77,6 +77,7 @@ export interface PayrollSaveReqVO {
   details: Array<{
     productionLaborDetailId: number // 唯一，防重复结算
     overrideUnitPrice?: string // 逐条覆盖实际单价（可选）
+    overrideQuantity?: string // 逐条覆盖实际数量（可选，详情弹窗改数量）
   }>
   deductions?: PayrollDeduction[] // 扣款行
   subsidies?: PayrollDeduction[] // 补助行
