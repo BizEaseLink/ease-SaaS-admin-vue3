@@ -259,7 +259,7 @@ const handlePreview = async () => {
       periodEnd: formData.periodEnd,
       employeeIds: formData.employeeIds.length > 0 ? formData.employeeIds : undefined,
     })
-    detailList.value = data?.details ?? []
+    detailList.value = data ?? []
     if (detailList.value.length === 0) {
       message.info('该区间无未结算计件明细。计件明细在生产记录确认（confirm）时生成，请先在生产端确认相关生产记录；如需结算其他区间，请调整起止日期后重试。')
     }
