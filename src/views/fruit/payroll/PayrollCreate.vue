@@ -75,45 +75,53 @@
         </div>
       </el-card>
 
-      <!-- 扣款网格（vxe-table 可编辑，MONTHLY 整月 / SINGLE 按日，D24） -->
+      <!-- 扣款：每项一列，可按员工个性化修改 -->
       <el-card shadow="never" class="mb-15px">
         <template #header>
           <div class="flex items-center justify-between">
-            <span>扣款（MONTHLY 整月固定扣款 / SINGLE 按日单笔扣款）</span>
+            <span>扣款（每项一列，默认全员，可按员工个性化修改）</span>
             <span class="text-gray-500">扣款合计：<span class="font-bold text-red-500">{{ deductionTotal }}</span></span>
           </div>
         </template>
+        <div class="flex items-center gap-10px mb-10px">
+          <el-input v-model="dedInput.name" placeholder="扣款项名称（如午餐扣款）" class="!w-200px" />
+          <el-input-number v-model="dedInput.amount" :controls="false" :min="0" :precision="2" placeholder="金额" class="!w-120px" />
+          <el-select v-model="dedInput.employeeId" placeholder="不选=全部员工" clearable class="!w-160px">
+            <el-option v-for="e in employeeOptions" :key="e.id" :label="e.name" :value="e.id" />
+          </el-select>
+          <el-button type="primary" size="small" @click="addDeductionItem">新增扣款项</el-button>
+        </div>
         <vxe-table :data="deductionGrid" :edit-config="editConfig" border size="small" max-height="280" show-overflow>
           <vxe-column field="employeeName" title="员工" width="100" fixed />
-          <vxe-column field="monthly" title="整月扣款(MONTHLY)" width="130" edit-render>
-            <template #edit="{ row }"><vxe-input v-model="row.monthly" type="number" :min="0" :precision="2" /></template>
-            <template #default="{ row }">{{ row.monthly || '-' }}</template>
-          </vxe-column>
-          <vxe-column v-for="d in dateColumns" :key="d" :field="d" :title="shortDate(d)" width="90" edit-render>
-            <template #edit="{ row }"><vxe-input v-model="row[d]" type="number" :min="0" :precision="2" /></template>
-            <template #default="{ row }">{{ row[d] || '-' }}</template>
+          <vxe-column v-for="it in deductionItems" :key="it.name" :field="it.name" :title="it.name" width="130" edit-render>
+            <template #edit="{ row }"><vxe-input v-model="row[it.name]" type="number" :min="0" :precision="2" /></template>
+            <template #default="{ row }">{{ row[it.name] || '-' }}</template>
           </vxe-column>
           <vxe-column field="subtotal" title="小计" width="100" />
         </vxe-table>
       </el-card>
 
-      <!-- 补助网格（vxe-table 可编辑，MONTHLY 整月 / SINGLE 按日，D24） -->
+      <!-- 补助：每项一列，可按员工个性化修改 -->
       <el-card shadow="never" class="mb-15px">
         <template #header>
           <div class="flex items-center justify-between">
-            <span>补助（MONTHLY 整月固定补助 / SINGLE 按日单笔补助）</span>
+            <span>补助（每项一列，默认全员，可按员工个性化修改）</span>
             <span class="text-gray-500">补助合计：<span class="font-bold text-green-500">{{ subsidyTotal }}</span></span>
           </div>
         </template>
+        <div class="flex items-center gap-10px mb-10px">
+          <el-input v-model="subInput.name" placeholder="补助项名称（如交通补助）" class="!w-200px" />
+          <el-input-number v-model="subInput.amount" :controls="false" :min="0" :precision="2" placeholder="金额" class="!w-120px" />
+          <el-select v-model="subInput.employeeId" placeholder="不选=全部员工" clearable class="!w-160px">
+            <el-option v-for="e in employeeOptions" :key="e.id" :label="e.name" :value="e.id" />
+          </el-select>
+          <el-button type="primary" size="small" @click="addSubsidyItem">新增补助项</el-button>
+        </div>
         <vxe-table :data="subsidyGrid" :edit-config="editConfig" border size="small" max-height="280" show-overflow>
           <vxe-column field="employeeName" title="员工" width="100" fixed />
-          <vxe-column field="monthly" title="整月补助(MONTHLY)" width="130" edit-render>
-            <template #edit="{ row }"><vxe-input v-model="row.monthly" type="number" :min="0" :precision="2" /></template>
-            <template #default="{ row }">{{ row.monthly || '-' }}</template>
-          </vxe-column>
-          <vxe-column v-for="d in dateColumns" :key="d" :field="d" :title="shortDate(d)" width="90" edit-render>
-            <template #edit="{ row }"><vxe-input v-model="row[d]" type="number" :min="0" :precision="2" /></template>
-            <template #default="{ row }">{{ row[d] || '-' }}</template>
+          <vxe-column v-for="it in subsidyItems" :key="it.name" :field="it.name" :title="it.name" width="130" edit-render>
+            <template #edit="{ row }"><vxe-input v-model="row[it.name]" type="number" :min="0" :precision="2" /></template>
+            <template #default="{ row }">{{ row[it.name] || '-' }}</template>
           </vxe-column>
           <vxe-column field="subtotal" title="小计" width="100" />
         </vxe-table>
@@ -184,14 +192,13 @@ const totalAmount = computed(() =>
   (detailList.value.reduce((sum, row) => sum + calcDetailCents(row), 0) / 100).toFixed(2)
 )
 
-// 日期列：取预览明细中 distinct 生产日期（扣款/补助按日 SINGLE 粒度）
-const dateColumns = computed(() => {
-  const set = new Set<string>()
-  detailList.value.forEach((r) => {
-    if (r.productionDate) set.add(r.productionDate)
-  })
-  return Array.from(set).sort()
-})
+// 扣款/补助项列表（每项 = 网格一列）
+const deductionItems = ref<{ name: string }[]>([])
+const subsidyItems = ref<{ name: string }[]>([])
+
+// 新增项输入
+const dedInput = reactive({ name: '', amount: 0 as number | undefined, employeeId: null as number | null })
+const subInput = reactive({ name: '', amount: 0 as number | undefined, employeeId: null as number | null })
 
 // 员工行（distinct employee）
 const employeeRows = computed(() => {
@@ -204,11 +211,11 @@ const employeeRows = computed(() => {
   return Array.from(map.values())
 })
 
-// vxe 扣款/补助网格：每行 { employeeName, monthly, [date]: amount, subtotal }
-const buildGrid = () => {
+// vxe 扣款/补助网格：每行 { employeeId, employeeName, [项名]: 金额, subtotal }
+const buildGrid = (items: { name: string }[]) => {
   return employeeRows.value.map((e) => {
-    const row: any = { employeeName: e.name, monthly: 0, subtotal: '0' }
-    dateColumns.value.forEach((d) => (row[d] = 0))
+    const row: any = { employeeId: e.id, employeeName: e.name, subtotal: '0' }
+    items.forEach((it) => (row[it.name] = 0))
     return row
   })
 }
@@ -216,32 +223,76 @@ const deductionGrid = ref<any[]>([])
 const subsidyGrid = ref<any[]>([])
 
 // 网格金额以"分"为整数累加，避免浮点误差（reviewer L3）
-const calcGridCents = (grid: any[]) =>
+const calcGridCents = (grid: any[], items: { name: string }[]) =>
   grid.reduce(
-    (sum, row) =>
-      sum +
-      Math.round(Number(row.monthly || 0) * 100) +
-      dateColumns.value.reduce((s, d) => s + Math.round(Number(row[d] || 0) * 100), 0),
+    (sum, row) => sum + items.reduce((s, it) => s + Math.round(Number(row[it.name] || 0) * 100), 0),
     0
   )
-const deductionTotal = computed(() => (calcGridCents(deductionGrid.value) / 100).toFixed(2))
-const subsidyTotal = computed(() => (calcGridCents(subsidyGrid.value) / 100).toFixed(2))
+const deductionTotal = computed(() => (calcGridCents(deductionGrid.value, deductionItems.value) / 100).toFixed(2))
+const subsidyTotal = computed(() => (calcGridCents(subsidyGrid.value, subsidyItems.value) / 100).toFixed(2))
 const netAmount = computed(() =>
   ((Number(totalAmount.value) * 100 - Number(deductionTotal.value) * 100 + Number(subsidyTotal.value) * 100) / 100).toFixed(2)
 )
 
 // 网格行小计（响应式更新）
-const refreshSubtotal = (grid: any[]) => {
+const refreshSubtotal = (grid: any[], items: { name: string }[]) => {
   grid.forEach((row) => {
     const s =
-      (Math.round(Number(row.monthly || 0) * 100) +
-        dateColumns.value.reduce((acc, d) => acc + Math.round(Number(row[d] || 0) * 100), 0)) /
+      items.reduce((acc, it) => acc + Math.round(Number(row[it.name] || 0) * 100), 0) /
       100
     row.subtotal = s.toFixed(2)
   })
 }
 
-const shortDate = (d: string) => d.slice(5)
+// 新增扣款项：不选员工=全部员工同一金额；选员工=仅该员工，其他为 0
+const addDeductionItem = () => {
+  const name = dedInput.name?.trim()
+  if (!name) {
+    message.warning('请输入扣款项名称')
+    return
+  }
+  if (deductionItems.value.some((i) => i.name === name)) {
+    message.warning('该扣款项已存在')
+    return
+  }
+  deductionItems.value.push({ name })
+  const amount = Number(dedInput.amount || 0)
+  const empId = dedInput.employeeId
+  deductionGrid.value = deductionGrid.value.map((row) => {
+    const newRow = { ...row }
+    newRow[name] = empId && row.employeeId === empId ? amount : 0
+    return newRow
+  })
+  refreshSubtotal(deductionGrid.value, deductionItems.value)
+  dedInput.name = ''
+  dedInput.amount = 0
+  dedInput.employeeId = null
+}
+
+// 新增补助项：同上
+const addSubsidyItem = () => {
+  const name = subInput.name?.trim()
+  if (!name) {
+    message.warning('请输入补助项名称')
+    return
+  }
+  if (subsidyItems.value.some((i) => i.name === name)) {
+    message.warning('该补助项已存在')
+    return
+  }
+  subsidyItems.value.push({ name })
+  const amount = Number(subInput.amount || 0)
+  const empId = subInput.employeeId
+  subsidyGrid.value = subsidyGrid.value.map((row) => {
+    const newRow = { ...row }
+    newRow[name] = empId && row.employeeId === empId ? amount : 0
+    return newRow
+  })
+  refreshSubtotal(subsidyGrid.value, subsidyItems.value)
+  subInput.name = ''
+  subInput.amount = 0
+  subInput.employeeId = null
+}
 
 const handlePreview = async () => {
   if (!formData.periodStart || !formData.periodEnd) {
@@ -263,26 +314,24 @@ const handlePreview = async () => {
     if (detailList.value.length === 0) {
       message.info('该区间无未结算计件明细。计件明细在生产记录确认（confirm）时生成，请先在生产端确认相关生产记录；如需结算其他区间，请调整起止日期后重试。')
     }
-    deductionGrid.value = buildGrid()
-    subsidyGrid.value = buildGrid()
-    refreshSubtotal(deductionGrid.value)
-    refreshSubtotal(subsidyGrid.value)
+    deductionGrid.value = buildGrid(deductionItems.value)
+    subsidyGrid.value = buildGrid(subsidyItems.value)
+    refreshSubtotal(deductionGrid.value, deductionItems.value)
+    refreshSubtotal(subsidyGrid.value, subsidyItems.value)
     hasPreview.value = true
   } finally {
     previewLoading.value = false
   }
 }
 
-// 收集扣款/补助行（D20：MONTHLY 按月固定 / SINGLE 单笔临时）
-const collectDeductions = (grid: any[], type: string) => {
+// 收集扣款/补助：按员工按项逐行提交
+const collectDeductions = (grid: any[], items: { name: string }[], type: string) => {
   const rows: any[] = []
   grid.forEach((row) => {
-    if (Number(row.monthly || 0) > 0) {
-      rows.push({ type, scopeType: 'MONTHLY', targetDate: null, amount: String(Number(row.monthly).toFixed(2)), reason: '' })
-    }
-    dateColumns.value.forEach((d) => {
-      if (Number(row[d] || 0) > 0) {
-        rows.push({ type, scopeType: 'SINGLE', targetDate: d, amount: String(Number(row[d]).toFixed(2)), reason: '' })
+    items.forEach((it) => {
+      const amt = Number(row[it.name] || 0)
+      if (amt > 0) {
+        rows.push({ type, employeeId: row.employeeId, itemName: it.name, amount: String(amt.toFixed(2)), reason: '' })
       }
     })
   })
@@ -296,8 +345,8 @@ const buildPayrollPayload = () => ({
     productionLaborDetailId: r.productionLaborDetailId,
     overrideUnitPrice: r.overrideUnitPrice != null ? String(r.overrideUnitPrice) : undefined,
   })),
-  deductions: collectDeductions(deductionGrid.value, 'DEDUCTION'),
-  subsidies: collectDeductions(subsidyGrid.value, 'SUBSIDY'),
+  deductions: collectDeductions(deductionGrid.value, deductionItems.value, 'DEDUCTION'),
+  subsidies: collectDeductions(subsidyGrid.value, subsidyItems.value, 'SUBSIDY'),
 })
 
 const handleSaveDraft = async () => {

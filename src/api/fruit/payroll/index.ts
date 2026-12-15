@@ -34,13 +34,13 @@ export interface PayrollDetail {
   remark?: string
 }
 
-/** 扣款/补助行（D20：MONTHLY 按月固定 / SINGLE 单笔临时） */
+/** 扣款/补助行（按员工按项逐行落库） */
 export interface PayrollDeduction {
   id?: number
   payrollId?: number // 结算单
   type?: string // DEDUCTION 扣款 / SUBSIDY 补助
-  scopeType?: string // MONTHLY 按月固定 / SINGLE 单笔临时
-  targetDate?: string // 单笔用（SINGLE），按月固定可空
+  employeeId?: number // 员工编号
+  itemName?: string // 扣款/补助项名称
   amount?: string // 金额（DECIMAL 字符串，正数）
   reason?: string // 原因
 }
