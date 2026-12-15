@@ -33,7 +33,22 @@
             <span>计件明细（{{ detailList.length }} 条，金额自动按实际单价计算）</span>
           </div>
         </template>
-        <el-table :data="detailList" border size="small" :show-overflow-tooltip="true" max-height="320">
+        <!-- 空结果引导：计件明细在生产记录 confirm 时生成，告知下一步与区间调整 -->
+        <el-alert
+          v-if="detailList.length === 0"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mb-15px"
+          title="该区间无未结算计件明细"
+        >
+          <template #default>
+            <span>
+              计件明细在生产记录确认（confirm）时生成，请先在生产端确认相关生产记录；如需结算其他区间，请调整起止日期后重试。
+            </span>
+          </template>
+        </el-alert>
+        <el-table v-else :data="detailList" border size="small" :show-overflow-tooltip="true" max-height="320">
           <el-table-column label="员工" align="center" width="100">
             <template #default="scope">{{ employeeName(scope.row.employeeId) }}</template>
           </el-table-column>
@@ -246,7 +261,7 @@ const handlePreview = async () => {
     })
     detailList.value = data?.details ?? []
     if (detailList.value.length === 0) {
-      message.info('该区间内没有未结算的计件明细')
+      message.info('该区间无未结算计件明细。计件明细在生产记录确认（confirm）时生成，请先在生产端确认相关生产记录；如需结算其他区间，请调整起止日期后重试。')
     }
     deductionGrid.value = buildGrid()
     subsidyGrid.value = buildGrid()
