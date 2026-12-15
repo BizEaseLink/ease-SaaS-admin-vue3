@@ -75,40 +75,44 @@
         </div>
       </el-card>
 
-      <!-- 扣款网格（vxe-table 只读展示，D24） -->
+      <!-- 扣款网格（vxe-table 可编辑，MONTHLY 整月 / SINGLE 按日，D24） -->
       <el-card shadow="never" class="mb-15px">
         <template #header>
           <div class="flex items-center justify-between">
-            <span>扣款（MONTHLY 月度固定扣款 / SINGLE 按日单笔扣款）</span>
+            <span>扣款（MONTHLY 整月固定扣款 / SINGLE 按日单笔扣款）</span>
             <span class="text-gray-500">扣款合计：<span class="font-bold text-red-500">{{ deductionTotal }}</span></span>
           </div>
         </template>
-        <vxe-table :data="deductionGrid" border size="small" max-height="280" show-overflow>
+        <vxe-table :data="deductionGrid" :edit-config="editConfig" border size="small" max-height="280" show-overflow>
           <vxe-column field="employeeName" title="员工" width="100" fixed />
-          <vxe-column field="monthly" title="月度扣款(MONTHLY)" width="130">
+          <vxe-column field="monthly" title="整月扣款(MONTHLY)" width="130" edit-render>
+            <template #edit="{ row }"><vxe-input v-model="row.monthly" type="number" :min="0" :precision="2" /></template>
             <template #default="{ row }">{{ row.monthly || '-' }}</template>
           </vxe-column>
-          <vxe-column v-for="d in dateColumns" :key="d" :field="d" :title="shortDate(d)" width="90">
+          <vxe-column v-for="d in dateColumns" :key="d" :field="d" :title="shortDate(d)" width="90" edit-render>
+            <template #edit="{ row }"><vxe-input v-model="row[d]" type="number" :min="0" :precision="2" /></template>
             <template #default="{ row }">{{ row[d] || '-' }}</template>
           </vxe-column>
           <vxe-column field="subtotal" title="小计" width="100" />
         </vxe-table>
       </el-card>
 
-      <!-- 补助网格（vxe-table 只读展示，D24） -->
+      <!-- 补助网格（vxe-table 可编辑，MONTHLY 整月 / SINGLE 按日，D24） -->
       <el-card shadow="never" class="mb-15px">
         <template #header>
           <div class="flex items-center justify-between">
-            <span>补助（MONTHLY 月度固定补助 / SINGLE 按日单笔补助）</span>
+            <span>补助（MONTHLY 整月固定补助 / SINGLE 按日单笔补助）</span>
             <span class="text-gray-500">补助合计：<span class="font-bold text-green-500">{{ subsidyTotal }}</span></span>
           </div>
         </template>
-        <vxe-table :data="subsidyGrid" border size="small" max-height="280" show-overflow>
+        <vxe-table :data="subsidyGrid" :edit-config="editConfig" border size="small" max-height="280" show-overflow>
           <vxe-column field="employeeName" title="员工" width="100" fixed />
-          <vxe-column field="monthly" title="月度补助(MONTHLY)" width="130">
+          <vxe-column field="monthly" title="整月补助(MONTHLY)" width="130" edit-render>
+            <template #edit="{ row }"><vxe-input v-model="row.monthly" type="number" :min="0" :precision="2" /></template>
             <template #default="{ row }">{{ row.monthly || '-' }}</template>
           </vxe-column>
-          <vxe-column v-for="d in dateColumns" :key="d" :field="d" :title="shortDate(d)" width="90">
+          <vxe-column v-for="d in dateColumns" :key="d" :field="d" :title="shortDate(d)" width="90" edit-render>
+            <template #edit="{ row }"><vxe-input v-model="row[d]" type="number" :min="0" :precision="2" /></template>
             <template #default="{ row }">{{ row[d] || '-' }}</template>
           </vxe-column>
           <vxe-column field="subtotal" title="小计" width="100" />
@@ -147,6 +151,8 @@ defineOptions({ name: 'FruitPayrollCreate' })
 const message = useMessage()
 const { t } = useI18n()
 const router = useRouter()
+
+const editConfig = { trigger: 'click', mode: 'cell', showIcon: false }
 
 const formData = reactive({
   periodStart: '',
