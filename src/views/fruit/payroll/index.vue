@@ -164,25 +164,37 @@ const handleCreate = () => {
 const handleConfirm = async (row: any) => {
   try {
     await message.confirm(`确认结算单 ${row.payrollNo}？确认后将锁定计件明细并标记为已结算。`)
+  } catch {
+    return
+  }
+  try {
     await PayrollApi.confirmPayroll(row.id)
     message.success(t('common.opSuccess'))
     await getList()
-  } catch {}
+  } catch (e) {
+    message.error((e as any)?.message || '确认失败')
+  }
 }
 
 // 反确认（CONFIRMED→CANCELLED，计件明细回退 UNSETTLED）
 const handleCancel = async (row: any) => {
   try {
     await message.confirm(`反确认结算单 ${row.payrollNo}？将回退计件明细的结算状态。`)
+  } catch {
+    return
+  }
+  try {
     await PayrollApi.cancelPayroll(row.id)
     message.success(t('common.opSuccess'))
     await getList()
-  } catch {}
+  } catch (e) {
+    message.error((e as any)?.message || '反确认失败')
+  }
 }
 
 const adjustRef = ref()
 const handleAdjust = (row: any) => {
-  adjustRef.value.open(row.id)
+  adjustRef.value.open(row.id, row.payrollNo)
 }
 
 onMounted(() => {

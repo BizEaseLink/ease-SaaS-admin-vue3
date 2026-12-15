@@ -29,8 +29,12 @@
       <!-- 明细视图 -->
       <el-tab-pane label="计件明细" name="detail">
         <el-table row-key="id" v-loading="loading" :data="list" :stripe="true" :show-overflow-tooltip="true">
-          <el-table-column label="员工" align="center" prop="employeeName" />
-          <el-table-column label="工序" align="center" prop="processTypeName" />
+          <el-table-column label="员工" align="center">
+            <template #default="scope">{{ employeeName(scope.row.employeeId) }}</template>
+          </el-table-column>
+          <el-table-column label="工序" align="center">
+            <template #default="scope">{{ processTypeName(scope.row.processTypeId) }}</template>
+          </el-table-column>
           <el-table-column label="数量(kg)" align="center" prop="quantity" />
           <el-table-column label="单价(元/kg)" align="center" prop="unitPrice" />
           <el-table-column label="结算状态" align="center" prop="settlementStatus">
@@ -52,9 +56,13 @@
       <!-- 汇总视图（BE-4.3 summary 端点） -->
       <el-tab-pane label="汇总" name="summary">
         <el-table row-key="employeeId" v-loading="summaryLoading" :data="summaryList" :stripe="true" :show-overflow-tooltip="true">
-          <el-table-column label="员工" align="center" prop="employeeName" />
+          <el-table-column label="员工" align="center">
+            <template #default="scope">{{ employeeName(scope.row.employeeId) }}</template>
+          </el-table-column>
           <el-table-column label="生产日期" align="center" prop="productionDate" />
-          <el-table-column label="工序" align="center" prop="processTypeName" />
+          <el-table-column label="工序" align="center">
+            <template #default="scope">{{ processTypeName(scope.row.processTypeId) }}</template>
+          </el-table-column>
           <el-table-column label="汇总数量(kg)" align="center" prop="quantity" />
           <el-table-column label="汇总金额(元)" align="center" prop="amount" />
         </el-table>
@@ -99,6 +107,9 @@ const summaryList = ref<any[]>([])
 
 const employeeOptions = ref<any[]>([])
 const processTypeOptions = ref<any[]>([])
+// 名称映射（后端 RespVO 只返回编号，前端用下拉 options 做 id→name 映射，HIGH-2）
+const employeeName = (id?: number) => employeeOptions.value.find((e) => e.id === id)?.name ?? ''
+const processTypeName = (id?: number) => processTypeOptions.value.find((p) => p.id === id)?.name ?? ''
 
 const getList = async () => {
   loading.value = true

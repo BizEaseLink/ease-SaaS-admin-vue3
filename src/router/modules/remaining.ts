@@ -1330,6 +1330,20 @@ const remainingRouter: AppRouteRecordRaw[] = [
         ]
       }
     ]
+  },
+  {
+    path: '/fruit',
+    component: Layout,
+    name: 'FruitPayrollCreateRoot',
+    meta: { hidden: true, title: '工资结算' },
+    children: [
+      {
+        path: 'payroll/create',
+        component: () => import('@/views/fruit/payroll/PayrollCreate.vue'),
+        name: 'FruitPayrollCreate',
+        meta: { hidden: true, title: '新建工资结算单' }
+      }
+    ]
   }
 ]
 

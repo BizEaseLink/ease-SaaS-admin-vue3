@@ -34,9 +34,15 @@
           </div>
         </template>
         <el-table :data="detailList" border size="small" :show-overflow-tooltip="true" max-height="320">
-          <el-table-column label="员工" align="center" prop="employeeName" width="100" />
-          <el-table-column label="品种" align="center" prop="fruitTypeName" width="100" />
-          <el-table-column label="工序" align="center" prop="processTypeName" width="100" />
+          <el-table-column label="员工" align="center" width="100">
+            <template #default="scope">{{ employeeName(scope.row.employeeId) }}</template>
+          </el-table-column>
+          <el-table-column label="品种" align="center" width="100">
+            <template #default="scope">{{ fruitTypeName(scope.row.fruitTypeId) }}</template>
+          </el-table-column>
+          <el-table-column label="工序" align="center" width="100">
+            <template #default="scope">{{ processTypeName(scope.row.processTypeId) }}</template>
+          </el-table-column>
           <el-table-column label="生产日期" align="center" prop="productionDate" width="110" />
           <el-table-column label="数量(kg)" align="center" prop="quantity" width="100" />
           <el-table-column label="默认单价" align="center" prop="unitPrice" width="100" />
@@ -121,6 +127,8 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { PayrollApi } from '@/api/fruit/payroll'
 import { EmployeeApi } from '@/api/fruit/employee'
+import { TypeApi } from '@/api/fruit/fruit-type'
+import { ProcessTypeApi } from '@/api/fruit/process-type'
 
 /** 新建/编辑工资结算单（FE-4.2，preview + 明细 + vxe-table 扣款补助网格 D24） */
 defineOptions({ name: 'FruitPayrollCreate' })
@@ -138,6 +146,12 @@ const formData = reactive({
 })
 
 const employeeOptions = ref<any[]>([])
+const fruitTypeOptions = ref<any[]>([])
+const processTypeOptions = ref<any[]>([])
+// 名称映射（后端 RespVO 只返回编号，前端用下拉 options 做 id→name 映射，HIGH-2）
+const employeeName = (id?: number) => employeeOptions.value.find((e) => e.id === id)?.name ?? ''
+const fruitTypeName = (id?: number) => fruitTypeOptions.value.find((f) => f.id === id)?.name ?? ''
+const processTypeName = (id?: number) => processTypeOptions.value.find((p) => p.id === id)?.name ?? ''
 const previewLoading = ref(false)
 const submitLoading = ref(false)
 const hasPreview = ref(false)
@@ -167,7 +181,7 @@ const employeeRows = computed(() => {
   const map = new Map<number, { id: number; name: string }>()
   detailList.value.forEach((r) => {
     if (r.employeeId && !map.has(r.employeeId)) {
-      map.set(r.employeeId, { id: r.employeeId, name: r.employeeName || r.employeeId })
+      map.set(r.employeeId, { id: r.employeeId, name: employeeName(r.employeeId) || String(r.employeeId) })
     }
   })
   return Array.from(map.values())
@@ -284,11 +298,13 @@ const handleSubmitConfirm = async () => {
   }
   submitLoading.value = true
   try {
-    const res = await PayrollApi.createPayroll(buildPayrollPayload())
-    const id = (res as any)?.id ?? (res as any)?.data?.id
-    if (id) {
-      await PayrollApi.confirmPayroll(id)
+    // createPayroll 经 index.ts 包装器解包后直接返回结算单 Long id（非完整 CommonResult）
+    const id = (await PayrollApi.createPayroll(buildPayrollPayload())) as unknown as number
+    if (!id) {
+      message.error('创建结算单失败，未返回结算单编号')
+      return
     }
+    await PayrollApi.confirmPayroll(id)
     message.success(t('common.opSuccess'))
     goBack()
   } finally {
@@ -303,6 +319,12 @@ const goBack = () => {
 onMounted(() => {
   EmployeeApi.getEmployeeSimpleList().then((data) => {
     employeeOptions.value = data ?? []
+  })
+  TypeApi.getTypeSimpleList().then((data) => {
+    fruitTypeOptions.value = data ?? []
+  })
+  ProcessTypeApi.getProcessTypeSimpleList().then((data) => {
+    processTypeOptions.value = data ?? []
   })
 })
 </script>

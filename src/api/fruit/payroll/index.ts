@@ -128,6 +128,16 @@ export const PayrollApi = {
     return await request.get({ url: `/fruit/payroll/detail-amount?id=` + id })
   },
 
+  // 查询结算单计件明细快照（后端 /fruit/payroll/details?payrollId=）
+  getPayrollDetails: async (payrollId: number) => {
+    return await request.get({ url: `/fruit/payroll/details`, params: { payrollId } })
+  },
+
+  // 查询结算单扣款/补助行（后端 /fruit/payroll/deductions?payrollId=）
+  getPayrollDeductions: async (payrollId: number) => {
+    return await request.get({ url: `/fruit/payroll/deductions`, params: { payrollId } })
+  },
+
   // 新建结算草稿（存草稿，后端重算金额）
   createPayroll: async (data: PayrollSaveReqVO) => {
     return await request.post({ url: `/fruit/payroll/create`, data })
