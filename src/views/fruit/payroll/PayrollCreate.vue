@@ -223,7 +223,7 @@ const detailList = ref<any[]>([])
 // 明细合计（金额 = 数量 × 实际单价，INV-1 十进制，禁浮点直接展示）
 // 以"分"为整数累加再转元，避免浮点误差（reviewer L3）
 const calcDetailCents = (row: any) => {
-  const qty = Number(row.overrideQuantity ?? row.quantity || 0)
+  const qty = Number(row.overrideQuantity ?? row.quantity ?? 0)
   const price = Number(row.overrideUnitPrice ?? row.unitPrice ?? 0)
   return Math.round(qty * price * 100)
 }
@@ -253,7 +253,7 @@ const employeeGroups = computed(() => {
     emp.products.forEach((prod: any) => {
       const cents = prod.rows.reduce((s: number, row: any) => s + calcDetailCents(row), 0)
       prod.quantity = prod.rows
-        .reduce((s: number, row: any) => s + Number(row.overrideQuantity ?? row.quantity || 0), 0)
+        .reduce((s: number, row: any) => s + Number(row.overrideQuantity ?? row.quantity ?? 0), 0)
         .toFixed(3)
       prod.amount = (cents / 100).toFixed(2)
       emp.amount = (
