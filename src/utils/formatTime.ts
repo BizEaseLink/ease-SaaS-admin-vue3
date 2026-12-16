@@ -407,3 +407,23 @@ export function getMonthRange(month: dayjs.ConfigType): [string, string] {
   const monthDate = dayjs(month)
   return getDateRange(monthDate.startOf('M'), monthDate.endOf('M'))
 }
+
+/**
+ * 格式化金额（千分位分隔，保留2位小数）
+ *
+ * @param amount 金额（字符串或数字）
+ * @return 格式化后的金额字符串
+ */
+export function formatAmount(amount: string | number | null | undefined): string {
+  if (amount === null || amount === undefined || amount === '') {
+    return '-'
+  }
+  const num = Number(amount)
+  if (isNaN(num)) {
+    return String(amount)
+  }
+  return num.toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })
+}

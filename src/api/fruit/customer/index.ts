@@ -39,6 +39,11 @@ export const CustomerApi = {
     return await request.delete({ url: `/fruit/customer/delete?id=` + id })
   },
 
+  // 查询客户简单列表（下拉选项用）
+  getCustomerSimpleList: async () => {
+    return await request.get({ url: `/fruit/customer/simple-list` })
+  },
+
   /** 批量删除客户 */
   deleteCustomerList: async (ids: number[]) => {
     return await request.delete({ url: `/fruit/customer/delete-list?ids=${ids.join(',')}` })
