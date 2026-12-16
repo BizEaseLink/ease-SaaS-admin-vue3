@@ -24,6 +24,16 @@
               <el-option v-for="l in locationOptions" :key="l.id" :label="l.name" :value="l.id" />
             </el-select>
           </el-form-item>
+          <el-form-item label="仓库类型" prop="warehouseType" class="!w-200px">
+            <el-select v-model="balanceQuery.warehouseType" placeholder="全部" clearable class="!w-200px">
+              <el-option v-for="t in WAREHOUSE_TYPES" :key="t.value" :label="t.label" :value="t.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="产品分类" prop="productCategory" class="!w-200px">
+            <el-select v-model="balanceQuery.productCategory" placeholder="全部" clearable class="!w-200px">
+              <el-option v-for="c in PRODUCT_CATEGORIES" :key="c.value" :label="c.label" :value="c.value" />
+            </el-select>
+          </el-form-item>
           <el-form-item class="!w-full">
             <el-button @click="handleBalanceQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
             <el-button @click="resetBalanceQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
@@ -60,6 +70,14 @@
             <el-select v-model="transactionQuery.sourceType" placeholder="全部" clearable class="!w-160px">
               <el-option v-for="t in SOURCE_TYPES" :key="t" :label="t" :value="t" />
             </el-select>
+          </el-form-item>
+          <el-form-item label="事务类型" prop="transactionType" class="!w-160px">
+            <el-select v-model="transactionQuery.transactionType" placeholder="全部" clearable class="!w-160px">
+              <el-option v-for="t in TRANSACTION_TYPES" :key="t.value" :label="t.label" :value="t.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="来源单据" prop="sourceId" class="!w-160px">
+            <el-input v-model.number="transactionQuery.sourceId" placeholder="单据ID" clearable class="!w-160px" />
           </el-form-item>
           <el-form-item label="产品" prop="productId" class="!w-160px">
             <el-select v-model="transactionQuery.productId" placeholder="请选择" clearable filterable class="!w-160px">
@@ -139,6 +157,27 @@ defineOptions({ name: 'Inventory' })
 const BIZ_TYPES = ['RECEIPT', 'RECEIPT_CANCEL', 'PRODUCTION', 'ADJUST', 'TRANSFER', 'OUT']
 const SOURCE_TYPES = ['RAW_MATERIAL_RECEIPT', 'PRODUCTION_RECORD', 'STOCK_ADJUSTMENT', 'STOCK_TRANSFER', 'DELIVERY_ORDER']
 
+// 仓库类型（FRUIT_WAREHOUSE_TYPE 字典）
+const WAREHOUSE_TYPES = [
+  { label: '原料库', value: 'RAW' },
+  { label: '产品库', value: 'PRODUCT' }
+]
+// 产品分类（FRUIT_PRODUCT_CATEGORY 字典）
+const PRODUCT_CATEGORIES = [
+  { label: '原料', value: 'RAW' },
+  { label: '半成品', value: 'SEMI_FINISHED' },
+  { label: '成品', value: 'FINISHED' },
+  { label: '其他', value: 'OTHER' }
+]
+// 事务类型（BE-5.6 新增）
+const TRANSACTION_TYPES = [
+  { label: '入库', value: 'IN' },
+  { label: '出库', value: 'OUT' },
+  { label: '调入', value: 'TRANSFER_IN' },
+  { label: '调出', value: 'TRANSFER_OUT' },
+  { label: '调整', value: 'ADJUST' }
+]
+
 const activeTab = ref('balance')
 
 // 四维下拉（产品/批次名称本地映射；仓库/库位名称由后端直接返回）
@@ -160,6 +199,8 @@ const balanceQuery = reactive({
   batchId: undefined as number | undefined,
   warehouseId: undefined as number | undefined,
   locationId: undefined as number | undefined,
+  warehouseType: undefined as string | undefined,
+  productCategory: undefined as string | undefined,
 })
 const balanceFormRef = ref()
 
@@ -192,6 +233,7 @@ const transactionQuery = reactive({
   bizType: undefined as string | undefined,
   sourceType: undefined as string | undefined,
   sourceId: undefined as number | undefined,
+  transactionType: undefined as string | undefined,
   productId: undefined as number | undefined,
   batchId: undefined as number | undefined,
   warehouseId: undefined as number | undefined,

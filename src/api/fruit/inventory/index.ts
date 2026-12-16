@@ -10,13 +10,16 @@ export interface InventoryBalance {
   warehouseName?: string // 仓库名称（后端装配）
   locationName?: string // 库位名称（后端装配）
   quantity?: string // 余额（DECIMAL，字符串）
+  // 以下为查询过滤字段（BE-5.6 新增），非响应字段
+  warehouseType?: string // 仓库类型（RAW=原料库 / PRODUCT=产品库）
+  productCategory?: string // 产品分类（RAW/SEMI_FINISHED/FINISHED/OTHER）
 }
 
 /** 库存流水（每次变动一条，同事务写；后端 RespVO 事实来源字段） */
 export interface InventoryTransaction {
   id?: number // 编号
   transactionNo?: string // 流水号
-  transactionType?: string // 变动类型（IN/OUT/ADJUST 等）
+  transactionType?: string // 变动类型（IN/OUT/TRANSFER_IN/TRANSFER_OUT/ADJUST）
   bizType?: string // 业务类型
   sourceType?: string // 来源单据类型
   sourceId?: number // 来源单据 id
