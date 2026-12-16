@@ -555,9 +555,7 @@ const handleSubmit = async () => {
         batchId: item.batchId,
         quantity: item.quantity.toString(),
         weight: item.weight.toString(),
-        unitPrice: item.unitPrice.toString(),
-        warehouseId: form.warehouseId,
-        locationId: form.locationId
+        unitPrice: item.unitPrice.toString()
       }))
     }
 

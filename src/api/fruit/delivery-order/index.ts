@@ -13,15 +13,13 @@ export interface DeliveryOrderItem {
   id?: number // 明细编号
   productId: number // 产品快照
   batchId?: number // 实际出库批次（FIFO 解析或人工选批）
-  warehouseId?: number // 出库仓库
-  locationId?: number // 出库库位
   quantity: string // 发货数量（kg，DECIMAL(12,3)，字符串传输）
   weight: string // 重量（kg，DECIMAL(12,3)）
   unitPrice: string // 单价快照（取订单明细单价，元/kg，DECIMAL(12,4)）
   amount: string // 金额 = quantity × unitPrice
 }
 
-/** 发货单（fruit_delivery_order） */
+/** 发货单（fruit_delivery_order）：warehouse/location 为表头级，整单从单一成品库/库位出库（决策 D33） */
 export interface DeliveryOrder {
   id?: number // 编号
   deliveryNo?: string // 发货单号（后端按 SALES_DELIVERY 规则生成，前端不传）
