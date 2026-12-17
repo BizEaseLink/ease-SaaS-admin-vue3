@@ -1,5 +1,9 @@
 <template>
   <ContentWrap>
+    <div class="claim-discount-tip">
+      <div><strong>索赔管理</strong>：因产品质量、损坏等问题向客户赔偿，可选「单独赔偿」（付款给客户，不冲应收）或「冲减应收」（减少客户欠款）。</div>
+      <div><strong>折让管理</strong>：商业让利/折扣，确认后直接冲减对应客户的应收金额，不涉及赔偿性质。</div>
+    </div>
     <el-tabs v-model="activeTab" @tab-change="handleTabChange">
       <!-- 索赔 Tab -->
       <el-tab-pane label="索赔管理" name="claim">
@@ -121,6 +125,8 @@ import { ClaimApi, Claim } from '@/api/fruit/claim'
 import { SalesDiscountApi, SalesDiscount } from '@/api/fruit/sales-discount'
 import { CustomerApi, Customer } from '@/api/fruit/customer'
 import { formatAmount } from '@/utils/formatTime'
+import ClaimForm from './ClaimForm.vue'
+import DiscountForm from './DiscountForm.vue'
 
 defineOptions({ name: 'ClaimDiscount' })
 
@@ -274,3 +280,18 @@ onMounted(() => {
   getDiscountList()
 })
 </script>
+
+<style scoped>
+.claim-discount-tip {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background-color: #f5f7fa;
+  border-left: 4px solid #409eff;
+  font-size: 13px;
+  color: #606266;
+  line-height: 1.7;
+}
+.claim-discount-tip strong {
+  color: #303133;
+}
+</style>

@@ -253,6 +253,8 @@ const productOptions = ref<Product[]>([])
 const warehouseOptions = ref<Warehouse[]>([])
 const locationOptions = ref<WarehouseLocation[]>([])
 const confirmedOrderOptions = ref<SalesOrder[]>([])
+// 选中订单的详情（含 items），分页接口不返回明细，需单独缓存
+const selectedOrderDetail = ref<SalesOrder | undefined>(undefined)
 
 const filteredProductOptions = computed(() => {
   return productOptions.value.filter(p => p.category === 'FINISHED')
@@ -324,6 +326,9 @@ const open = async (type: 'create' | 'update' | 'detail', id?: number) => {
   }
 }
 
+// 暴露 open 方法给父组件（index.vue 通过 ref 调用）
+defineExpose({ open })
+
 const emit = defineEmits(['success'])
 
 const resetForm = () => {
@@ -339,6 +344,7 @@ const resetForm = () => {
   form.remark = ''
   form.items = []
   batchCache.value = {}
+  selectedOrderDetail.value = undefined
 }
 
 // 添加明细行
@@ -361,9 +367,16 @@ const removeItem = (index: number) => {
 
 // 关联订单变更：带出客户 + 明细（产品、单价快照）
 const onSalesOrderChange = async (orderId: number) => {
-  const order = confirmedOrderOptions.value.find(o => o.id === orderId)
+  // 分页接口不返回明细，需调详情接口拿 items
+  let order: SalesOrder | undefined
+  try {
+    order = await SalesOrderApi.getSalesOrder(orderId)
+  } catch {
+    order = confirmedOrderOptions.value.find(o => o.id === orderId)
+  }
   if (!order) return
 
+  selectedOrderDetail.value = order
   form.customerId = order.customerId
 
   // 用订单明细初始化发货明细
@@ -399,13 +412,10 @@ const onProductChange = async (row: DeliveryOrderItem) => {
   row.amount = ''
 
   // 从订单明细带出单价
-  if (form.salesOrderId) {
-    const order = confirmedOrderOptions.value.find(o => o.id === form.salesOrderId)
-    if (order?.items) {
-      const orderItem = order.items.find(item => item.productId === row.productId)
-      if (orderItem) {
-        row.unitPrice = orderItem.unitPrice
-      }
+  if (form.salesOrderId && selectedOrderDetail.value?.items) {
+    const orderItem = selectedOrderDetail.value.items.find(item => item.productId === row.productId)
+    if (orderItem) {
+      row.unitPrice = orderItem.unitPrice
     }
   }
 
@@ -452,10 +462,8 @@ const availableOf = (row: DeliveryOrderItem) => {
 
 // 订单未发数量 = 订单数量 - 已发数量
 const remainToDeliver = (row: DeliveryOrderItem) => {
-  if (!form.salesOrderId) return '-'
-  const order = confirmedOrderOptions.value.find(o => o.id === form.salesOrderId)
-  if (!order?.items) return '-'
-  const orderItem = order.items.find(item => item.productId === row.productId)
+  if (!selectedOrderDetail.value?.items) return '-'
+  const orderItem = selectedOrderDetail.value.items.find(item => item.productId === row.productId)
   if (!orderItem) return '-'
   const orderQty = parseFloat(orderItem.quantity) || 0
   const deliveredQty = parseFloat(orderItem.deliveredQuantity) || 0

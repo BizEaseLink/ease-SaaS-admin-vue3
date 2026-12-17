@@ -104,6 +104,8 @@ const rules = {
 }
 
 const deliveryOptions = ref<DeliveryOrder[]>([])
+// 选中发货单的详情（含 items），分页接口不返回明细，需单独缓存
+const selectedDeliveryDetail = ref<DeliveryOrder | undefined>(undefined)
 const productOptions = ref<Product[]>([])
 const warehouseOptions = ref<Warehouse[]>([])
 const locationOptions = ref<WarehouseLocation[]>([])
@@ -130,6 +132,7 @@ const open = async (type: 'create' | 'update' | 'detail', id?: number) => {
   formType.value = type
   formRef.value?.resetFields()
   Object.assign(form, { id: undefined, deliveryId: undefined, warehouseId: undefined, locationId: undefined, returnTime: '', status: 'DRAFT', remark: '', items: [] })
+  selectedDeliveryDetail.value = undefined
 
   if (type === 'create') {
     const now = new Date()
@@ -142,13 +145,23 @@ const open = async (type: 'create' | 'update' | 'detail', id?: number) => {
   }
 }
 
+// 暴露 open 方法给父组件（index.vue 通过 ref 调用）
+defineExpose({ open })
+
 const emit = defineEmits(['success'])
 
 const onDeliveryChange = async (deliveryId: number) => {
-  const delivery = deliveryOptions.value.find(d => d.id === deliveryId)
+  // 分页接口不返回明细，需调详情接口拿 items
+  let delivery: DeliveryOrder | undefined
+  try {
+    delivery = await DeliveryOrderApi.getDeliveryOrder(deliveryId)
+  } catch {
+    delivery = deliveryOptions.value.find(d => d.id === deliveryId)
+  }
   if (!delivery) return
-  form.customerId = delivery.customerId
-  // 简化：从发货单明细带出退货明细（实际需要查发货单详情）
+
+  selectedDeliveryDetail.value = delivery
+  if ((delivery as any).customerId !== undefined) form.customerId = (delivery as any).customerId
   if (delivery.items && delivery.items.length > 0) {
     form.items = delivery.items.map(item => ({
       productId: item.productId,
@@ -169,8 +182,11 @@ const fmtQty = (val: any) => {
 }
 
 const availableToReturn = (row: SalesReturnItem) => {
-  // 简化：返回原发货数量（实际需要查发货单明细）
-  return row.quantity || '-'
+  // 可退数量 = 原发货单该产品的发货数量（扣除已退需后端累计，此处按原发货数量上限展示）
+  if (!selectedDeliveryDetail.value?.items) return '-'
+  const deliveryItem = selectedDeliveryDetail.value.items.find(item => item.productId === row.productId)
+  if (!deliveryItem) return '-'
+  return parseFloat(deliveryItem.quantity) || 0
 }
 
 const calcAmount = (row: SalesReturnItem) => {

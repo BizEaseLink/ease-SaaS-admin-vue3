@@ -30,7 +30,7 @@
 
       <!-- 明细：多 SKU，选产品 + 数量 + 单价，自动算金额 -->
       <div class="sales-order-items-tip">
-        明细可添加多个成品 SKU（仅可选 FINISHED 分类产品）；录入数量和单价后自动计算金额。
+        明细可添加多个成品 SKU（仅可选 FINISHED 分类产品）；录入重量(kg)后自动换算为产品单位的件数，非整数件数会提示最近整数重量；录入重量和单价后自动计算金额。
       </div>
       <div class="sales-order-items-table-wrap">
         <el-table
@@ -62,19 +62,33 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="数量(kg)" width="180" fixed="left">
+          <el-table-column label="重量(kg)" width="160" fixed="left">
             <template #default="{ row }">
               <el-input-number
                 v-model="row.quantity"
                 :precision="3"
                 :min="0.001"
                 :step="1"
-                placeholder="数量"
+                placeholder="重量"
                 size="small"
                 :disabled="isDetail"
-                class="!w-150px"
+                class="!w-130px"
                 @change="calcAmount(row)"
               />
+            </template>
+          </el-table-column>
+          <el-table-column label="件数" width="140" align="right">
+            <template #default="{ row }">
+              <span class="count-cell">
+                {{ countOf(row) === '' ? '-' : countOf(row) }}
+                <span v-if="row.productId && unitOf(row)" class="count-unit">{{ unitLabel(unitOf(row)) }}</span>
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="非整数提示" min-width="200" align="left">
+            <template #default="{ row }">
+              <span v-if="nearestWeightHint(row)" class="hint-cell">{{ nearestWeightHint(row) }}</span>
+              <span v-else>-</span>
             </template>
           </el-table-column>
           <el-table-column label="单价(元/kg)" width="180">
@@ -147,6 +161,26 @@ import { formatAmount } from '@/utils/formatTime'
 
 defineOptions({ name: 'SalesOrderForm' })
 
+// 单位换算系数：1 个单位 = factor kg（与后端 UnitConvertUtil 口径一致）
+const UNIT_FACTOR_MAP: Record<string, number> = {
+  kg: 1,
+  jin: 0.5,
+  ton: 1000,
+  box_12_5: 12.5,
+  box_10: 10,
+  bag_20: 20,
+  piece: 1,
+  basket: 1
+}
+
+const unitLabel = (unit: string) => {
+  const map: Record<string, string> = {
+    kg: '千克', jin: '斤', ton: '吨', box_12_5: '箱(12.5kg)', box_10: '箱(10kg)',
+    bag_20: '袋(20kg)', piece: '件', basket: '筐'
+  }
+  return map[unit] || unit
+}
+
 const message = useMessage()
 
 const visible = ref(false)
@@ -208,8 +242,18 @@ const open = async (type: 'create' | 'update' | 'detail', id?: number) => {
     const data = await SalesOrderApi.getSalesOrder(id)
     Object.assign(form, data)
     if (!form.items) form.items = []
+    // 详情回显时补齐产品单位，用于件数换算
+    form.items.forEach(item => {
+      if (item.productId && !(item as any).unit) {
+        const p = productOptions.value.find(pp => pp.id === item.productId)
+        ;(item as any).unit = p?.unit || 'kg'
+      }
+    })
   }
 }
+
+// 暴露 open 方法给父组件（index.vue 通过 ref 调用）
+defineExpose({ open })
 
 const emit = defineEmits(['success'])
 
@@ -249,11 +293,35 @@ const onProductChange = (row: SalesOrderItem) => {
   row.quantity = ''
   row.unitPrice = ''
   row.amount = ''
+  // 记录产品单位，用于件数换算
+  const product = productOptions.value.find(p => p.id === row.productId)
+  ;(row as any).unit = product?.unit || 'kg'
   // 已发数量在查询详情时已填充，新建时为空
   if (!row.deliveredQuantity) {
     row.deliveredQuantity = ''
   }
   calcAmount(row)
+}
+
+// 取明细行的产品单位
+const unitOf = (row: SalesOrderItem): string => (row as any).unit || 'kg'
+
+// 件数 = 重量(kg) ÷ 单位系数（1 单位 = factor kg）
+const countOf = (row: SalesOrderItem): number | '' => {
+  if (!row.quantity) return ''
+  const weight = parseFloat(row.quantity)
+  if (isNaN(weight)) return ''
+  const factor = UNIT_FACTOR_MAP[(row as any).unit] ?? 1
+  return weight / factor
+}
+
+// 非整数件数时，最近整数重量提示（kg）
+const nearestWeightHint = (row: SalesOrderItem): string => {
+  const count = countOf(row)
+  if (count === '' || Number.isInteger(count)) return ''
+  const factor = UNIT_FACTOR_MAP[(row as any).unit] ?? 1
+  const nearestCount = Math.round(count)
+  return `非整数件数，最近整数重量为 ${(nearestCount * factor).toFixed(3)} kg（${nearestCount} ${unitLabel((row as any).unit)}）`
 }
 
 // 计算金额 = quantity × unitPrice
@@ -384,5 +452,20 @@ onMounted(() => {
 
 .delivered-cell {
   color: #909399;
+}
+
+.count-cell {
+  color: #606266;
+}
+
+.count-unit {
+  color: #909399;
+  font-size: 12px;
+  margin-left: 2px;
+}
+
+.hint-cell {
+  color: #e6a23c;
+  font-size: 12px;
 }
 </style>

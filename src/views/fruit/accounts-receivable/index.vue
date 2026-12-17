@@ -21,11 +21,16 @@
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
         <el-button type="primary" plain @click="handleQuery">未收款查询</el-button>
+        <el-radio-group v-model="viewMode" @change="handleQuery">
+          <el-radio-button label="detail">按单据</el-radio-button>
+          <el-radio-button label="customer">按客户汇总</el-radio-button>
+        </el-radio-group>
+        <el-button type="success" plain @click="handleDownload"><Icon icon="ep:download" class="mr-5px" /> 下载</el-button>
       </el-form-item>
     </el-form>
   </ContentWrap>
 
-  <ContentWrap>
+  <ContentWrap v-if="viewMode === 'detail'">
     <el-table row-key="id" v-loading="loading" :data="list" :stripe="true" :show-overflow-tooltip="true">
       <el-table-column label="应收单号" align="center" prop="arNo" />
       <el-table-column label="客户" align="center">
@@ -71,6 +76,49 @@
     </el-table>
     <Pagination :total="total" v-model:page="queryParams.pageNo" v-model:limit="queryParams.pageSize" @pagination="getList" />
   </ContentWrap>
+
+  <ContentWrap v-else>
+    <el-table row-key="customerId" v-loading="loading" :data="customerSummary" :stripe="true" :show-overflow-tooltip="true">
+      <el-table-column label="客户" align="center" prop="customerName" />
+      <el-table-column label="原始金额" align="center" width="120">
+        <template #default="scope">
+          <span v-if="hasAmountPermission">{{ formatAmount(scope.row.originalAmount) }}</span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="折让金额" align="center" width="120">
+        <template #default="scope">
+          <span v-if="hasAmountPermission">{{ formatAmount(scope.row.discountedAmount) }}</span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="调整金额" align="center" width="120">
+        <template #default="scope">
+          <span v-if="hasAmountPermission">{{ formatAmount(scope.row.adjustedAmount) }}</span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="核销金额" align="center" width="120">
+        <template #default="scope">
+          <span v-if="hasAmountPermission">{{ formatAmount(scope.row.allocatedAmount) }}</span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="未收余额" align="center" width="120">
+        <template #default="scope">
+          <span v-if="hasAmountPermission" :class="{ 'balance-warn': parseFloat(scope.row.balanceAmount) > 0 }">
+            {{ formatAmount(scope.row.balanceAmount) }}
+          </span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" align="center" width="100px">
+        <template #default="scope">
+          <el-tag :type="STATUS_TAG[scope.row.status]">{{ statusLabel(scope.row.status) }}</el-tag>
+        </template>
+      </el-table-column>
+    </el-table>
+  </ContentWrap>
 </template>
 
 <script setup lang="ts">
@@ -101,6 +149,8 @@ const statusLabel = (status: string) => STATUS_OPTIONS.find(s => s.value === sta
 const loading = ref(true)
 const list = ref<AccountsReceivable[]>([])
 const total = ref(0)
+// 视图模式：按单据 / 按客户汇总
+const viewMode = ref<'detail' | 'customer'>('detail')
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -114,14 +164,83 @@ const customerOptions = ref<Customer[]>([])
 const getCustomerOptions = async () => { customerOptions.value = await CustomerApi.getCustomerSimpleList() }
 const customerName = (customerId: number) => customerOptions.value.find(c => c.id === customerId)?.name || '-'
 
+// 按客户汇总：聚合当前加载的应收明细
+const customerSummary = computed(() => {
+  const map = new Map<number, any>()
+  for (const row of list.value) {
+    const cid = row.customerId
+    if (!map.has(cid)) {
+      map.set(cid, {
+        customerId: cid,
+        customerName: customerName(cid),
+        originalAmount: '0',
+        discountedAmount: '0',
+        adjustedAmount: '0',
+        allocatedAmount: '0',
+        balanceAmount: '0',
+        status: 'OPEN'
+      })
+    }
+    const agg = map.get(cid)
+    agg.originalAmount = (parseFloat(agg.originalAmount) + parseFloat(row.originalAmount || 0)).toFixed(2)
+    agg.discountedAmount = (parseFloat(agg.discountedAmount) + parseFloat(row.discountedAmount || 0)).toFixed(2)
+    agg.adjustedAmount = (parseFloat(agg.adjustedAmount) + parseFloat(row.adjustedAmount || 0)).toFixed(2)
+    agg.allocatedAmount = (parseFloat(agg.allocatedAmount) + parseFloat(row.allocatedAmount || 0)).toFixed(2)
+    agg.balanceAmount = (parseFloat(agg.balanceAmount) + parseFloat(row.balanceAmount || 0)).toFixed(2)
+  }
+  const result = Array.from(map.values())
+  result.forEach(r => {
+    const bal = parseFloat(r.balanceAmount)
+    const alloc = parseFloat(r.allocatedAmount)
+    if (bal <= 0) {
+      r.status = 'FULLY_SETTLED'
+    } else if (alloc > 0) {
+      r.status = 'PARTIAL'
+    } else {
+      r.status = 'OPEN'
+    }
+  })
+  return result
+})
+
+const handleDownload = () => {
+  const rows = viewMode.value === 'customer' ? customerSummary.value : list.value
+  const showAmount = hasAmountPermission.value
+  const headers = ['应收单号', '客户', '原始金额', '折让金额', '调整金额', '核销金额', '余额', '状态']
+  const lines = [headers.join(',')]
+  for (const r of rows) {
+    const no = viewMode.value === 'customer' ? '' : (r.arNo || '')
+    const cust = viewMode.value === 'customer' ? (r.customerName || '') : customerName(r.customerId)
+    const amt = (v: any) => showAmount ? (v || '0') : ''
+    lines.push([
+      no, cust,
+      amt(r.originalAmount), amt(r.discountedAmount), amt(r.adjustedAmount), amt(r.allocatedAmount),
+      amt(r.balanceAmount), statusLabel(r.status)
+    ].join(','))
+  }
+  const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `应收查询_${Date.now()}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 const getList = async () => {
   loading.value = true
   try {
+    // 传参前构建普通对象，解包响应式 Proxy，避免 customerId 被序列化成 {isTrusted,_vts} 污染 URL
+    const params: any = { pageNo: queryParams.pageNo, pageSize: queryParams.pageSize }
+    if (queryParams.arNo) params.arNo = queryParams.arNo
+    if (queryParams.customerId) params.customerId = Number(queryParams.customerId)
+    if (queryParams.status) params.status = queryParams.status
+    if (queryParams.createTime) params.createTime = queryParams.createTime
     // 根据权限选择端点
     const apiMethod = hasAmountPermission.value
       ? AccountsReceivableApi.getAccountsReceivablePageAmount
       : AccountsReceivableApi.getAccountsReceivablePage
-    const data = await apiMethod(queryParams)
+    const data = await apiMethod(params)
     list.value = data.list
     total.value = data.total
   } finally { loading.value = false }

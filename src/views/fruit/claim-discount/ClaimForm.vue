@@ -7,18 +7,18 @@
         </el-select>
       </el-form-item>
       <el-form-item label="关联订单">
-        <el-select v-model="form.orderId" placeholder="选择销售订单（可选）" filterable clearable class="!w-240px" :disabled="isDetail">
+        <el-select v-model="form.orderId" placeholder="选择销售订单（可选）" filterable clearable class="!w-240px" :disabled="isDetail" @change="onOrderChange">
           <el-option v-for="o in orderOptions" :key="o.id" :label="o.orderNo" :value="o.id" />
         </el-select>
       </el-form-item>
       <el-form-item label="关联发货单">
-        <el-select v-model="form.deliveryId" placeholder="选择发货单（可选）" filterable clearable class="!w-240px" :disabled="isDetail">
+        <el-select v-model="form.deliveryId" placeholder="选择发货单（可选）" filterable clearable class="!w-240px" :disabled="isDetail" @change="onDeliveryChange">
           <el-option v-for="d in deliveryOptions" :key="d.id" :label="d.deliveryNo" :value="d.id" />
         </el-select>
       </el-form-item>
       <el-form-item label="产品">
         <el-select v-model="form.productId" placeholder="选择产品（可选）" filterable clearable class="!w-240px" :disabled="isDetail">
-          <el-option v-for="p in productOptions" :key="p.id" :label="p.name" :value="p.id" />
+          <el-option v-for="p in filteredProductOptions" :key="p.id" :label="p.name" :value="p.id" />
         </el-select>
       </el-form-item>
       <el-form-item label="索赔金额" prop="claimAmount">
@@ -95,6 +95,13 @@ const customerOptions = ref<Customer[]>([])
 const productOptions = ref<Product[]>([])
 const orderOptions = ref<SalesOrder[]>([])
 const deliveryOptions = ref<DeliveryOrder[]>([])
+// 选中订单/发货单后，仅允许选择这些单据明细里的产品
+const availableProductIds = ref<number[]>([])
+
+const filteredProductOptions = computed(() => {
+  if (availableProductIds.value.length === 0) return productOptions.value
+  return productOptions.value.filter(p => availableProductIds.value.includes(p.id))
+})
 
 const getOptions = async () => {
   customerOptions.value = await CustomerApi.getCustomerSimpleList()
@@ -113,13 +120,50 @@ const open = async (type: 'create' | 'update' | 'detail', id?: number) => {
     customerId: undefined, orderId: undefined, deliveryId: undefined, productId: undefined,
     claimAmount: undefined, handleType: undefined, reason: '', evidenceUrl: '', remark: ''
   })
+  availableProductIds.value = []
   if (type !== 'create' && id) {
     const data = await ClaimApi.getClaim(id)
     Object.assign(form, data)
   }
 }
 
+// 暴露 open 方法给父组件（index.vue 通过 ref 调用）
+defineExpose({ open })
+
 const emit = defineEmits(['success'])
+
+const collectProductIds = (items: any[] | undefined) => {
+  if (!items || !items.length) return []
+  return items.map(i => i.productId).filter((id: number) => id != null)
+}
+
+const onOrderChange = async (orderId: number | undefined) => {
+  form.productId = undefined
+  if (!orderId) {
+    availableProductIds.value = []
+    return
+  }
+  try {
+    const order = await SalesOrderApi.getSalesOrder(orderId)
+    availableProductIds.value = collectProductIds(order.items)
+  } catch {
+    availableProductIds.value = []
+  }
+}
+
+const onDeliveryChange = async (deliveryId: number | undefined) => {
+  form.productId = undefined
+  if (!deliveryId) {
+    availableProductIds.value = []
+    return
+  }
+  try {
+    const delivery = await DeliveryOrderApi.getDeliveryOrder(deliveryId)
+    availableProductIds.value = collectProductIds(delivery.items)
+  } catch {
+    availableProductIds.value = []
+  }
+}
 
 const handleSubmit = async () => {
   await formRef.value.validate()
