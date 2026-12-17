@@ -73,11 +73,10 @@
         <template #header>
           <div class="flex items-center justify-between">
             <span class="font-600">经营趋势</span>
-            <el-tag v-if="!hasTrendData" type="info" size="small">趋势数据待后端提供</el-tag>
+            <el-tag type="info" size="small">趋势数据待后端提供</el-tag>
           </div>
         </template>
-        <EChart v-if="hasTrendData" :options="trendOption" :height="320" />
-        <el-empty v-else description="暂无经营趋势数据（待后端趋势端点就绪）" :image-size="80" />
+        <el-empty description="暂无经营趋势数据（待后端趋势端点就绪）" :image-size="80" />
       </el-card>
     </div>
 
@@ -102,12 +101,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import type { EChartsOption } from 'echarts'
 import { DashboardApi, type StatDimension, type DashboardOverview, type DashboardDrillResult } from '@/api/fruit/dashboard'
 import { formatAmount } from '@/utils/formatTime'
 import { checkPermi } from '@/utils/permission'
 import { Dialog } from '@/components/Dialog'
-import EChart from '@/components/Echart/src/Echart.vue'
 
 /** 经营总览看板页（FE-7.4，BE-7.5） */
 defineOptions({ name: 'DashboardOverview' })
@@ -182,7 +179,7 @@ const metricCards = computed(() => {
       display:
         d.afterSale.claimAmount !== null || d.afterSale.discountAmount !== null
           ? formatAmount(
-              (Number(d.afterSale.claimAmount ?? 0) + Number(d.afterSale.discountAmount ?? 0)).toString()
+              (Number(d.afterSale.claimAmount ?? 0) + Number(d.afterSale.discountAmount ?? 0)).toFixed(2)
             )
           : '待核算',
       pending: d.afterSale.claimAmount === null && d.afterSale.discountAmount === null,
@@ -218,21 +215,6 @@ const metricCards = computed(() => {
   ]
 })
 
-// 趋势图占位（后端趋势端点就绪后接入）
-const hasTrendData = ref(false)
-const trendOption = computed<EChartsOption>(() => ({
-  tooltip: { trigger: 'axis' },
-  legend: { data: ['采购', '销售', '收款', '毛利'] },
-  xAxis: { type: 'category', data: [] },
-  yAxis: { type: 'value' },
-  series: [
-    { name: '采购', type: 'line', data: [] },
-    { name: '销售', type: 'line', data: [] },
-    { name: '收款', type: 'line', data: [] },
-    { name: '毛利', type: 'line', data: [] },
-  ],
-}))
-
 // 下钻
 const drillVisible = ref(false)
 const drillLoading = ref(false)
@@ -251,7 +233,7 @@ const METRIC_LABELS: Record<string, string> = {
 }
 
 const handleDrill = async (metric: string) => {
-  drillTitle.value = METRIT_LABELS[metric] || '下钻查询'
+  drillTitle.value = METRIC_LABELS[metric] || '下钻查询'
   drillVisible.value = true
   drillLoading.value = true
   drillData.value = null
