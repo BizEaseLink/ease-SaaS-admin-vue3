@@ -168,10 +168,11 @@ const UNIT_FACTOR_MAP: Record<string, number> = {
   ton: 1000,
   box_12_5: 12.5,
   box_10: 10,
-  bag_20: 20,
-  piece: 1,
-  basket: 1
+  bag_20: 20
 }
+
+// COUNT 类型单位（计数单位），禁止参与重量换算（INV-28）
+const COUNT_UNITS = ['piece', 'basket']
 
 const unitLabel = (unit: string) => {
   const map: Record<string, string> = {
@@ -306,22 +307,27 @@ const onProductChange = (row: SalesOrderItem) => {
 // 取明细行的产品单位
 const unitOf = (row: SalesOrderItem): string => (row as any).unit || 'kg'
 
-// 件数 = 重量(kg) ÷ 单位系数（1 单位 = factor kg）
+// 件数 = 重量(kg) ÷ 单位系数（1 单位 = factor kg）；COUNT 单位不可换算（INV-28）
 const countOf = (row: SalesOrderItem): number | '' => {
   if (!row.quantity) return ''
+  const unit = unitOf(row)
+  if (COUNT_UNITS.includes(unit)) return ''
   const weight = parseFloat(row.quantity)
   if (isNaN(weight)) return ''
-  const factor = UNIT_FACTOR_MAP[(row as any).unit] ?? 1
+  const factor = UNIT_FACTOR_MAP[unit]
+  if (factor == null) return ''
   return weight / factor
 }
 
-// 非整数件数时，最近整数重量提示（kg）
+// 非整数件数时，最近整数重量提示（kg）；COUNT 单位提示不可换算
 const nearestWeightHint = (row: SalesOrderItem): string => {
+  const unit = unitOf(row)
+  if (COUNT_UNITS.includes(unit)) return '计数单位不可换算，请按件数直接录入'
   const count = countOf(row)
   if (count === '' || Number.isInteger(count)) return ''
-  const factor = UNIT_FACTOR_MAP[(row as any).unit] ?? 1
+  const factor = UNIT_FACTOR_MAP[unit] ?? 1
   const nearestCount = Math.round(count)
-  return `非整数件数，最近整数重量为 ${(nearestCount * factor).toFixed(3)} kg（${nearestCount} ${unitLabel((row as any).unit)}）`
+  return `非整数件数，最近整数重量为 ${(nearestCount * factor).toFixed(3)} kg（${nearestCount} ${unitLabel(unit)}）`
 }
 
 // 计算金额 = quantity × unitPrice
