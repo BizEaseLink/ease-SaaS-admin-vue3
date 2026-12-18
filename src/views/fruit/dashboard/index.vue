@@ -5,7 +5,7 @@
       <div>
         <div class="text-20px font-600 leading-28px text-[var(--el-text-color-primary)]">经营总览</div>
         <div class="text-13px text-[var(--el-text-color-secondary)]">
-          统计维度：{{ dimLabel }} ｜ 销售额按发货日，收款按核销日（D36）
+          统计维度：{{ dimLabel }} ｜ {{ dimStatDesc }}
         </div>
       </div>
       <div class="flex items-center gap-8px">
@@ -23,7 +23,7 @@
             class="!w-150px"
           />
         </el-tooltip>
-        <el-button :loading="loading" @click="loadOverview">
+        <el-button :loading="loading" @click="handleRefresh">
           <Icon class="mr-5px" icon="ep:refresh" />刷新
         </el-button>
         <span v-if="data?.statTime" class="text-12px text-[var(--el-text-color-secondary)]">
@@ -200,7 +200,7 @@ defineOptions({ name: 'CockpitOverview' })
 const message = useMessage()
 
 const loading = ref(false)
-const dimension = ref<StatDimension | 'year'>('day')
+const dimension = ref<StatDimension | 'year'>('year')
 const statDate = ref<string>('')
 const data = ref<DashboardOverview | null>(null)
 
@@ -208,6 +208,7 @@ const data = ref<DashboardOverview | null>(null)
 const hasAmountPermission = computed(() => checkPermi(['fruit:cost:query-amount']))
 
 const dimLabel = computed(() => (dimension.value === 'day' ? '日' : dimension.value === 'month' ? '月' : '年'))
+const dimStatDesc = computed(() => (dimension.value === 'day' ? '当日发货/核销口径' : dimension.value === 'month' ? '本月发货/核销口径' : '全年发货/核销口径'))
 const dateType = computed(() => (dimension.value === 'day' ? 'date' : dimension.value === 'month' ? 'month' : 'year'))
 const datePlaceholder = computed(() => (dimension.value === 'day' ? '选择日期' : dimension.value === 'month' ? '选择月份' : '选择年份'))
 
@@ -229,6 +230,12 @@ const loadOverview = async () => {
 }
 
 const onDimensionChange = () => {
+  loadOverview()
+}
+
+// 刷新：重置回默认维度与时间，再重新加载
+const handleRefresh = () => {
+  dimension.value = 'year'
   statDate.value = ''
   loadOverview()
 }
