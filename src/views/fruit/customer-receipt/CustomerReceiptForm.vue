@@ -227,7 +227,8 @@ const loadReceivables = async (customerId?: number) => {
   if (!cid) return
 
   try {
-    const data = await AccountsReceivableApi.getAccountsReceivablePage({
+    // 核销分配需展示金额并校验核销金额，须走含金额端点 /page-amount（INV-17）
+    const data = await AccountsReceivableApi.getAccountsReceivablePageAmount({
       customerId: cid,
       status: ['OPEN', 'PARTIAL'],
       pageNo: 1,
