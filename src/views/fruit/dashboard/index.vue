@@ -45,7 +45,7 @@
               <template v-if="card.amount && !hasAmountPermission">—</template>
               <template v-else>{{ card.display }}</template>
             </div>
-            <div v-if="card.sub" class="metric-card-sub">{{ card.sub }}</div>
+            <div class="metric-card-sub">{{ card.sub }}</div>
           </el-card>
         </el-col>
       </el-row>
@@ -460,6 +460,8 @@ onMounted(() => {
   font-size: 12px;
   color: var(--el-text-color-regular);
   margin-top: 4px;
+  line-height: 16px;
+  min-height: 16px;
 }
 .chart-card {
   margin-bottom: 0;
