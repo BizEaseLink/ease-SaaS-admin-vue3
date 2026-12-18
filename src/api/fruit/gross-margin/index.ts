@@ -7,21 +7,23 @@ import request from '@/config/axios'
  * 权限：fruit:cost:query（页面）+ fruit:cost:query-amount（金额，INV-17 权限分离）
  */
 
-/** 待核算批次（成本缺失，不得为 0，INV-4） */
+/** 待核算批次（对应 PendingBatchItemVO，INV-4：待核算不得为 0） */
 export interface PendingBatch {
-  batchId: number // 批次编号
+  batchId: number // 生产批次编号
   batchNo: string // 批次号
-  fruitTypeName?: string // 品种名称（后端装配）
-  reasons: string[] // 待核算原因
+  pendingWeight: string // 待核算销售出库重量合计(kg)
 }
 
-/** 估算毛利响应 */
+/** 估算毛利响应（对应 GrossMarginRespVO，INV-16） */
 export interface GrossMargin {
-  netSalesRevenue: string | null // 净销售收入（发货金额 − 索赔 − 折让，INV-16）
-  soldCost: string | null // 已销售估算成本
-  grossMargin: string | null // 估算毛利 = 净销售收入 − 已销售成本
-  grossMarginRate: string | null // 估算毛利率 %（= 毛利 ÷ 净销售收入 × 100）
-  pendingBatches: PendingBatch[] // 待核算批次清单（成本缺失，不得为 0）
+  deliveryAmount: string | null // 已确认发货金额合计（净销售收入基数）
+  discountAmount: string | null // 已确认折让金额合计（减项）
+  claimOffsetAmount: string | null // 已确认冲减应收的索赔金额（INV-10 当前恒为 0，预留口径）
+  netSalesAmount: string | null // 净销售收入 = 发货金额 − 折让 − 冲减应收索赔
+  estimatedCostAmount: string | null // 已销售估算成本合计（仅 ESTIMATED 行）
+  grossMargin: string | null // 估算毛利 = 净销售收入 − 已销售估算成本
+  grossMarginRate: string | null // 估算毛利率 %（净销售收入 > 0 时计算，否则为 null）
+  pendingBatches: PendingBatch[] // 待核算批次清单（PENDING）
 }
 
 // 估算毛利 API

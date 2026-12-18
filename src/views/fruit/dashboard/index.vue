@@ -7,7 +7,7 @@
       <div>
         <div class="text-20px font-600 leading-28px text-[var(--el-text-color-primary)]">经营总览看板</div>
         <div class="text-13px text-[var(--el-text-color-secondary)]">
-          统计时间：{{ data?.statTime || '—' }} ｜ 销售额按发货日，收款按核销日（D36）
+          统计维度：{{ dimension === 'day' ? '今日' : '本月' }} ｜ 销售额按发货日，收款按核销日（D36）
         </div>
       </div>
       <div class="flex items-center gap-8px">
@@ -24,7 +24,7 @@
     <div v-loading="loading">
       <!-- 待核算提示（INV-4） -->
       <el-alert
-        v-if="data && data.pending.batchCount > 0"
+        v-if="data && data.pendingBatchCount > 0"
         type="warning"
         :closable="false"
         show-icon
@@ -32,8 +32,8 @@
         title="存在待核算批次"
       >
         <template #default>
-          共 {{ data.pending.batchCount }} 个批次待核算。原因：
-          <span v-for="(reason, idx) in data.pending.reasons" :key="idx" class="pending-reason">· {{ reason }}</span>
+          共 {{ data.pendingBatchCount }} 个批次待核算。原因：
+          <span v-for="(reason, idx) in data.pendingReasons" :key="idx" class="pending-reason">· {{ reason }}</span>
         </template>
       </el-alert>
 
@@ -60,7 +60,7 @@
           <span class="font-600">各 SKU 成品产量与库存</span>
         </template>
         <el-table :data="data?.inventory ?? []" :stripe="true" :show-overflow-tooltip="true">
-          <el-table-column label="产品编码" align="center" prop="productCode" />
+          <el-table-column label="产品编号" align="center" prop="productId" />
           <el-table-column label="产品名称" align="center" prop="productName" />
           <el-table-column label="成品产量(kg)" align="center" prop="outputWeight" />
           <el-table-column label="库存(kg)" align="center" prop="stockWeight" />
@@ -131,26 +131,30 @@ const loadOverview = async () => {
 }
 
 // 核心指标卡片（INV-4：PENDING 时显示"待核算"不显示 0）
+// 后端扁平结构：按 dimension 取 day/month 指标组，毛利块取 d.grossMargin
 const metricCards = computed(() => {
   const d = data.value
   if (!d) return []
+  const m = dimension.value === 'month' ? d.month : d.day
+  if (!m) return []
+  const gm = d.grossMargin
   return [
     {
       key: 'purchase',
       label: '采购金额',
       drillable: true,
       amount: true,
-      display: d.purchase.amount !== null ? formatAmount(d.purchase.amount) : '待核算',
-      pending: d.purchase.amount === null,
-      sub: d.purchase.weight !== null ? `重量 ${formatAmount(d.purchase.weight)} kg` : '',
+      display: m.purchaseAmount !== null ? formatAmount(m.purchaseAmount) : '待核算',
+      pending: m.purchaseAmount === null,
+      sub: m.purchaseWeight !== null ? `重量 ${formatAmount(m.purchaseWeight)} kg` : '',
     },
     {
       key: 'production',
       label: '生产投入',
       drillable: true,
       amount: false,
-      display: d.production.inputWeight !== null ? `${formatAmount(d.production.inputWeight)} kg` : '待核算',
-      pending: d.production.inputWeight === null,
+      display: m.productionInputWeight !== null ? `${formatAmount(m.productionInputWeight)} kg` : '待核算',
+      pending: m.productionInputWeight === null,
       sub: '',
     },
     {
@@ -158,8 +162,8 @@ const metricCards = computed(() => {
       label: '销售发货',
       drillable: true,
       amount: true,
-      display: d.sales.amount !== null ? formatAmount(d.sales.amount) : '待核算',
-      pending: d.sales.amount === null,
+      display: m.salesAmount !== null ? formatAmount(m.salesAmount) : '待核算',
+      pending: m.salesAmount === null,
       sub: '',
     },
     {
@@ -167,9 +171,9 @@ const metricCards = computed(() => {
       label: '已收款',
       drillable: true,
       amount: true,
-      display: d.receipt.receivedAmount !== null ? formatAmount(d.receipt.receivedAmount) : '待核算',
-      pending: d.receipt.receivedAmount === null,
-      sub: d.receipt.pendingAmount !== null ? `待收 ${formatAmount(d.receipt.pendingAmount)}` : '',
+      display: m.receivedAmount !== null ? formatAmount(m.receivedAmount) : '待核算',
+      pending: m.receivedAmount === null,
+      sub: m.pendingReceiveAmount !== null ? `待收 ${formatAmount(m.pendingReceiveAmount)}` : '',
     },
     {
       key: 'afterSale',
@@ -177,12 +181,12 @@ const metricCards = computed(() => {
       drillable: true,
       amount: true,
       display:
-        d.afterSale.claimAmount !== null || d.afterSale.discountAmount !== null
+        m.claimAmount !== null || m.discountAmount !== null
           ? formatAmount(
-              (Number(d.afterSale.claimAmount ?? 0) + Number(d.afterSale.discountAmount ?? 0)).toFixed(2)
+              (Number(m.claimAmount ?? 0) + Number(m.discountAmount ?? 0)).toFixed(2)
             )
           : '待核算',
-      pending: d.afterSale.claimAmount === null && d.afterSale.discountAmount === null,
+      pending: m.claimAmount === null && m.discountAmount === null,
       sub: '',
     },
     {
@@ -190,8 +194,8 @@ const metricCards = computed(() => {
       label: '计件工资',
       drillable: true,
       amount: true,
-      display: d.labor.amount !== null ? formatAmount(d.labor.amount) : '待核算',
-      pending: d.labor.amount === null,
+      display: m.laborAmount !== null ? formatAmount(m.laborAmount) : '待核算',
+      pending: m.laborAmount === null,
       sub: '',
     },
     {
@@ -199,17 +203,17 @@ const metricCards = computed(() => {
       label: '估算毛利',
       drillable: true,
       amount: true,
-      display: d.margin.grossMargin !== null ? formatAmount(d.margin.grossMargin) : '待核算',
-      pending: d.margin.grossMargin === null,
-      sub: d.margin.grossMarginRate !== null ? `利率 ${d.margin.grossMarginRate}%` : '',
+      display: gm?.grossMargin !== null && gm?.grossMargin !== undefined ? formatAmount(gm.grossMargin) : '待核算',
+      pending: gm?.grossMargin === null || gm?.grossMargin === undefined,
+      sub: gm?.grossMarginRate !== null && gm?.grossMarginRate !== undefined ? `利率 ${gm.grossMarginRate}%` : '',
     },
     {
       key: 'soldCost',
       label: '已销售成本',
       drillable: true,
       amount: true,
-      display: d.margin.soldCost !== null ? formatAmount(d.margin.soldCost) : '待核算',
-      pending: d.margin.soldCost === null,
+      display: gm?.estimatedCostAmount !== null && gm?.estimatedCostAmount !== undefined ? formatAmount(gm.estimatedCostAmount) : '待核算',
+      pending: gm?.estimatedCostAmount === null || gm?.estimatedCostAmount === undefined,
       sub: '',
     },
   ]

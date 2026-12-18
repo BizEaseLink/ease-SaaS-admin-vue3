@@ -3,83 +3,62 @@ import request from '@/config/axios'
 /**
  * 经营总览看板（阶段 7，BE-7.5）
  *
- * 契约源：session-8-phase7-plan.md §5 BE-7.5
+ * 契约源：后端 OverviewRespVO（扁平结构，日+月双维度）
  * 统计口径：日+月双维度（D36），销售额按发货日、收款按核销日
- * 后端尚未实现，前端先行定义类型，联调时对齐字段漂移
  */
 
 /** 统计维度：日 / 月 */
 export type StatDimension = 'day' | 'month'
 
-/** 采购指标 */
-export interface OverviewPurchase {
-  weight: string | null // 采购重量(kg)
-  amount: string | null // 采购金额（无 fruit:cost:query-amount 权限时为 null）
-}
-
-/** 生产指标 */
-export interface OverviewProduction {
-  inputWeight: string | null // 生产投入重量(kg)
-}
-
-/** 库存指标（各 SKU 成品产量与库存） */
-export interface OverviewInventoryItem {
-  productId: number
-  productName: string
-  productCode?: string
-  outputWeight: string // 成品产量(kg)
-  stockWeight: string // 库存(kg)
-}
-
-/** 销售指标 */
-export interface OverviewSales {
-  amount: string | null // 销售发货金额（按发货日；无 query-amount 权限时 null）
-}
-
-/** 收款指标（按核销日） */
-export interface OverviewReceipt {
-  receivedAmount: string | null // 已收款金额
-  pendingAmount: string | null // 待收款金额
-}
-
-/** 售后指标 */
-export interface OverviewAfterSale {
+/** 看板指标组（日/月通用，扁平字段，对应 OverviewMetricsVO） */
+export interface OverviewMetrics {
+  purchaseWeight: string | null // 采购入库重量(kg)
+  purchaseAmount: string | null // 采购金额（无 fruit:cost:query-amount 权限时为 null）
+  productionInputWeight: string | null // 生产投入/产出重量(kg，按入库时间)
+  salesAmount: string | null // 销售发货金额（按发货日；无 query-amount 权限时 null）
+  receivedAmount: string | null // 已收款金额（按核销日）
+  pendingReceiveAmount: string | null // 待收款金额（应收余额全量）
   claimAmount: string | null // 已确认索赔金额
   discountAmount: string | null // 已确认折让金额
+  laborAmount: string | null // 计件工资金额（已结算）
 }
 
-/** 人工指标 */
-export interface OverviewLabor {
-  amount: string | null // 计件工资金额
+/** 库存 SKU（对应 InventorySkuVO） */
+export interface InventorySku {
+  productId: number // 产品编号
+  productName: string // 产品名称
+  outputWeight: string // 累计产量(kg，已确认入库)
+  stockWeight: string // 当前库存(kg)
 }
 
-/** 毛利指标 */
-export interface OverviewMargin {
-  soldCost: string | null // 已销售估算成本
-  grossMargin: string | null // 估算毛利
-  grossMarginRate: string | null // 估算毛利率 %
+/** 待核算批次项（对应 PendingBatchItemVO，INV-4：待核算不得为 0） */
+export interface PendingBatchItem {
+  batchId: number // 生产批次编号
+  batchNo: string // 批次号
+  pendingWeight: string // 待核算销售出库重量合计(kg)
 }
 
-/** 待核算指标（INV-4：不伪造 0） */
-export interface OverviewPending {
-  batchCount: number // 待核算批次数量
-  reasons: string[] // 待核算原因汇总
+/** 估算毛利概览（对应 GrossMarginRespVO，INV-16） */
+export interface GrossMarginOverview {
+  deliveryAmount: string | null // 已确认发货金额合计
+  discountAmount: string | null // 已确认折让金额合计（减项）
+  claimOffsetAmount: string | null // 已确认冲减应收的索赔金额（INV-10 当前恒为 0，预留口径）
+  netSalesAmount: string | null // 净销售收入 = 发货金额 − 折让 − 冲减应收索赔
+  estimatedCostAmount: string | null // 已销售估算成本合计（仅 ESTIMATED 行）
+  grossMargin: string | null // 估算毛利 = 净销售收入 − 已销售估算成本
+  grossMarginRate: string | null // 估算毛利率 %（净销售收入 > 0 时计算，否则 null）
+  pendingBatches: PendingBatchItem[] // 待核算批次清单（PENDING）
 }
 
-/** 经营总览响应 */
+/** 经营总览响应（对应 OverviewRespVO，扁平结构） */
 export interface DashboardOverview {
-  dimension: StatDimension // 当前统计维度
-  statTime: string // 统计时间
-
-  purchase: OverviewPurchase // 采购
-  production: OverviewProduction // 生产
-  inventory: OverviewInventoryItem[] // 库存（各 SKU）
-  sales: OverviewSales // 销售
-  receipt: OverviewReceipt // 收款
-  afterSale: OverviewAfterSale // 售后
-  labor: OverviewLabor // 人工
-  margin: OverviewMargin // 毛利
-  pending: OverviewPending // 待核算
+  day: OverviewMetrics | null // 今日指标
+  month: OverviewMetrics | null // 本月指标
+  inventory: InventorySku[] // 各 SKU 成品产量与库存
+  grossMargin: GrossMarginOverview | null // 估算毛利概览（全量，含待核算批次清单）
+  pendingBatchCount: number // 待核算批次数量
+  pendingReasons: string[] // 待核算原因清单
+  statTime?: string // 统计时间（后端可选返回）
 }
 
 /** 下钻查询请求 */
@@ -100,7 +79,7 @@ export interface DashboardDrillResult {
 
 // 经营看板 API
 export const DashboardApi = {
-  // 经营总览（日+月双维度）
+  // 经营总览（日+月双维度，后端一次返回 day/month 两套指标）
   getOverview: async (dimension: StatDimension): Promise<DashboardOverview> => {
     return await request.get({ url: `/fruit/dashboard/overview`, params: { dimension } })
   },

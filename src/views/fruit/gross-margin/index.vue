@@ -50,16 +50,7 @@
         v-loading="loading"
       >
         <el-table-column label="批次号" align="center" prop="batchNo" />
-        <el-table-column label="品种" align="center" prop="fruitTypeName">
-          <template #default="scope">{{ scope.row.fruitTypeName || '—' }}</template>
-        </el-table-column>
-        <el-table-column label="待核算原因" align="center">
-          <template #default="scope">
-            <div v-for="(reason, idx) in scope.row.reasons" :key="idx" class="pending-reason">
-              · {{ reason }}
-            </div>
-          </template>
-        </el-table-column>
+        <el-table-column label="待核算出库重量(kg)" align="center" prop="pendingWeight" />
       </el-table>
       <el-empty v-else-if="!loading" description="暂无待核算批次，全部成本已核算" :image-size="80" />
     </el-card>
@@ -105,14 +96,14 @@ const marginCards = computed(() => {
     {
       label: '净销售收入',
       amount: true,
-      display: d.netSalesRevenue !== null ? formatAmount(d.netSalesRevenue) : '待核算',
-      pending: d.netSalesRevenue === null,
+      display: d.netSalesAmount !== null ? formatAmount(d.netSalesAmount) : '待核算',
+      pending: d.netSalesAmount === null,
     },
     {
       label: '已销售估算成本',
       amount: true,
-      display: d.soldCost !== null ? formatAmount(d.soldCost) : '待核算',
-      pending: d.soldCost === null,
+      display: d.estimatedCostAmount !== null ? formatAmount(d.estimatedCostAmount) : '待核算',
+      pending: d.estimatedCostAmount === null,
     },
     {
       label: '估算毛利',
