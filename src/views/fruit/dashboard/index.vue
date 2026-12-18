@@ -14,13 +14,15 @@
           <el-radio-button value="month">月</el-radio-button>
           <el-radio-button value="year">年</el-radio-button>
         </el-radio-group>
-        <el-date-picker
-          v-model="statDate"
-          :type="dateType"
-          :placeholder="datePlaceholder"
-          value-format="YYYY-MM-DD"
-          class="!w-150px"
-        />
+        <el-tooltip content="时间选择暂不生效（后端未支持自定义时段参数），当前按日/月默认统计" placement="top">
+          <el-date-picker
+            v-model="statDate"
+            :type="dateType"
+            :placeholder="datePlaceholder"
+            value-format="YYYY-MM-DD"
+            class="!w-150px"
+          />
+        </el-tooltip>
         <el-button :loading="loading" @click="loadOverview">
           <Icon class="mr-5px" icon="ep:refresh" />刷新
         </el-button>
@@ -147,11 +149,10 @@
             <el-tag type="warning" size="small">{{ data.pendingBatchCount }} 个</el-tag>
           </div>
           <div class="text-13px text-[var(--el-text-color-regular)]">
-            原因：<span v-for="(reason, idx) in data.pendingReasons" :key="idx" class="pending-reason">· {{ reason }}</span>
+            原因：<span v-for="(reason, idx) in (data.pendingReasons ?? [])" :key="idx" class="pending-reason">· {{ reason }}</span>
           </div>
         </div>
-        <el-empty v-if="!data || (!data.pendingBatchCount && !warnPlaceholders.length)" description="暂无预警" :image-size="80" />
-        <div v-else class="warn-grid">
+        <div class="warn-grid">
           <div v-for="w in warnPlaceholders" :key="w.key" class="warn-item">
             <div class="warn-label"><Icon :icon="w.icon" /> {{ w.label }}</div>
             <div class="text-13px text-[var(--el-text-color-placeholder)]">待后端端点就绪</div>
@@ -160,18 +161,23 @@
       </el-card>
     </div>
 
-    <!-- 下钻弹窗 -->
+    <!-- 下钻弹窗（后端返回扁平数组，使用固定列定义） -->
     <Dialog v-model="drillVisible" :title="drillTitle" :width="900">
-      <el-table v-if="drillData" :data="drillData.list" :stripe="true" :show-overflow-tooltip="true" v-loading="drillLoading">
+      <el-table v-if="drillData && drillData.length > 0" :data="drillData" :stripe="true" :show-overflow-tooltip="true" v-loading="drillLoading">
         <el-table-column
-          v-for="col in drillData.columns"
+          v-for="col in drillColumns"
           :key="col.prop"
           :label="col.label"
           align="center"
           :prop="col.prop"
-        />
+        >
+          <template #default="{ row }">
+            <span v-if="col.pending && row[col.prop] === null" class="is-pending-cell">待核算</span>
+            <template v-else>{{ row[col.prop] ?? '—' }}</template>
+          </template>
+        </el-table-column>
       </el-table>
-      <el-empty v-if="!drillLoading && (!drillData || drillData.list.length === 0)" description="暂无下钻数据" :image-size="60" />
+      <el-empty v-if="!drillLoading && (!drillData || drillData.length === 0)" description="暂无下钻数据" :image-size="60" />
       <template #footer>
         <el-button @click="drillVisible = false">关 闭</el-button>
       </template>
@@ -385,6 +391,15 @@ const METRIC_LABELS: Record<string, string> = {
   pendingDelivery: '待交付下钻',
 }
 
+// 下钻表格固定列（后端返回扁平数组，不返回 columns；amount/weight 为 null 时 INV-4 显示"待核算"）
+const drillColumns = [
+  { prop: 'bizType', label: '业务类型' },
+  { prop: 'bizNo', label: '单据编号' },
+  { prop: 'bizTime', label: '业务时间' },
+  { prop: 'amount', label: '金额', pending: true },
+  { prop: 'weight', label: '重量', pending: true },
+]
+
 const handleDrill = async (metric: string) => {
   if (metric === 'pendingDelivery') {
     message.warning('待交付下钻待后端端点就绪')
@@ -494,5 +509,8 @@ onMounted(() => {
 }
 .pending-reason {
   margin-left: 4px;
+}
+.is-pending-cell {
+  color: var(--el-color-warning);
 }
 </style>

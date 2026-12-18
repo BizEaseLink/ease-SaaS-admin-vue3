@@ -69,13 +69,17 @@ export interface DashboardDrillReq {
   [key: string]: any
 }
 
-/** 下钻查询响应（对应单据/明细列表，结构由后端按 metric 决定） */
-export interface DashboardDrillResult {
-  metric: string
-  dimension?: StatDimension
-  columns: { prop: string; label: string }[] // 动态列定义
-  list: Record<string, any>[] // 明细行
+/** 下钻明细项（对应后端 DashboardDrillItemVO，后端返回扁平数组） */
+export interface DashboardDrillItem {
+  bizType?: string // 业务类型
+  bizNo?: string // 单据编号
+  bizTime?: string // 业务时间
+  amount?: string | null // 金额（null 时 INV-4 显示"待核算"）
+  weight?: string | null // 重量（null 时 INV-4 显示"待核算"）
 }
+
+/** 下钻查询响应（后端 GET /fruit/dashboard/drill 返回扁平数组） */
+export type DashboardDrillResult = DashboardDrillItem[]
 
 // 经营看板 API
 export const DashboardApi = {
