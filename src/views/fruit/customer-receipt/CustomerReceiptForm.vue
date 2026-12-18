@@ -233,24 +233,24 @@ const loadReceivables = async (customerId?: number) => {
       pageNo: 1,
       pageSize: 200
     })
-    receivableOptions.value = data.list
-    // 保留已勾选的核销分配
-    const existing = new Set(form.allocations.map(a => a.receivableId))
-    form.allocations = data.list
-      .filter(r => existing.has(r.id!))
-      .map(r => {
-        const existing = form.allocations.find(a => a.receivableId === r.id)
-        return {
-          receivableId: r.id!,
-          arNo: r.arNo,
-          originalAmount: r.originalAmount,
-          balanceAmount: r.balanceAmount,
-          allocatedAmount: existing?.allocatedAmount || undefined,
-          selected: true
-        }
-      })
+    receivableOptions.value = data.list || []
+    // 全量填入核销分配表：刷新后应收单要出现在 table 中，可勾选并填核销金额。
+    // 保留已存在行的核销金额与勾选状态，新增行默认未勾选。
+    const prev = new Map(form.allocations.map(a => [a.receivableId, a]))
+    form.allocations = (data.list || []).map(r => {
+      const old = prev.get(r.id)
+      return {
+        receivableId: r.id!,
+        arNo: r.arNo,
+        originalAmount: r.originalAmount,
+        balanceAmount: r.balanceAmount,
+        allocatedAmount: old?.allocatedAmount || undefined,
+        selected: old?.selected || false
+      }
+    })
   } catch {
     receivableOptions.value = []
+    form.allocations = []
   }
 }
 
