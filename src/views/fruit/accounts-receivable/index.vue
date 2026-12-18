@@ -20,7 +20,7 @@
       <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-        <el-button type="primary" plain @click="handleQuery">未收款查询</el-button>
+        <el-button type="primary" plain @click="handleUncollected">未收款查询</el-button>
         <el-radio-group v-model="viewMode" @change="handleQuery">
           <el-radio-button label="detail">按单据</el-radio-button>
           <el-radio-button label="customer">按客户汇总</el-radio-button>
@@ -246,6 +246,7 @@ const getList = async () => {
   } finally { loading.value = false }
 }
 
+const handleUncollected = () => { queryParams.status = ['OPEN', 'PARTIAL'] as any; handleQuery() }
 const handleQuery = () => { queryParams.pageNo = 1; getList() }
 const resetQuery = () => { queryFormRef.value?.resetFields(); handleQuery() }
 
