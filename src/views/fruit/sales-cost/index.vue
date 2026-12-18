@@ -139,6 +139,6 @@ onMounted(() => {
 
 <style scoped>
 .text-warning {
-  color: #e6a23c;
+  color: var(--el-color-warning);
 }
 </style>

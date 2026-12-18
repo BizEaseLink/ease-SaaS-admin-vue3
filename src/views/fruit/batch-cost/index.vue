@@ -257,24 +257,22 @@ onMounted(() => {
 }
 .cost-card-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-regular);
   margin-bottom: 8px;
 }
 .cost-card-value {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 .cost-card-value.is-pending {
-  font-size: 14px;
-  font-weight: 500;
-  color: #e6a23c;
+  color: var(--el-color-warning);
 }
 .pending-reason {
   line-height: 1.8;
   font-size: 13px;
 }
 .text-warning {
-  color: #e6a23c;
+  color: var(--el-color-warning);
 }
 </style>
