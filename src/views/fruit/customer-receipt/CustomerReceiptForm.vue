@@ -49,9 +49,10 @@
         <el-button link type="success" @click="handleAutoAllocate" v-hasPermi="['fruit:customer-receipt:allocate']">
           自动分配
         </el-button>
-        <span class="alloc-total">
+        <span class="alloc-total" :class="{ 'alloc-over': isOverReceipt }">
           核销合计：<strong>{{ formatAmount(calcTotalAllocated) }}</strong>
           / 实收：{{ formatAmount(form.receiptAmount) }}
+          <span v-if="isOverReceipt" class="alloc-warn-text">（超过实收，请调减核销金额）</span>
         </span>
       </div>
       <div class="allocation-table-wrap">
@@ -294,6 +295,11 @@ const calcTotalAllocated = computed(() => {
   return total
 })
 
+// 核销合计是否超过实收（实时告警，提交时另有硬校验）
+const isOverReceipt = computed(
+  () => calcTotalAllocated.value > parseFloat(form.receiptAmount || '0')
+)
+
 // 自动分配（按最早应收优先）
 const handleAutoAllocate = async () => {
   if (!form.id) {
@@ -397,6 +403,15 @@ onMounted(() => {
   margin-left: auto;
   font-size: 13px;
   color: #606266;
+}
+
+.alloc-total.alloc-over {
+  color: #f56c6c;
+}
+
+.alloc-warn-text {
+  color: #f56c6c;
+  font-weight: bold;
 }
 
 .allocation-table-wrap {
