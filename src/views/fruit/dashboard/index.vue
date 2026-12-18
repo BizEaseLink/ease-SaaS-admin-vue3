@@ -21,6 +21,7 @@
             :placeholder="datePlaceholder"
             value-format="YYYY-MM-DD"
             class="!w-150px"
+            @change="onStatDateChange"
           />
         </el-tooltip>
         <el-button :loading="loading" @click="handleRefresh">
@@ -201,7 +202,18 @@ const message = useMessage()
 
 const loading = ref(false)
 const dimension = ref<StatDimension | 'year'>('year')
-const statDate = ref<string>('')
+/** 按维度生成默认时间值（value-format=YYYY-MM-DD，month/year 模式填首日以兼容选择器显示） */
+const defaultDateFor = (dim: StatDimension | 'year'): string => {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  if (dim === 'day') return `${y}-${m}-${day}`
+  if (dim === 'month') return `${y}-${m}-01`
+  return `${y}-01-01`
+}
+const statDate = ref<string>(defaultDateFor('year'))
+const userTouched = ref(false)
 const data = ref<DashboardOverview | null>(null)
 
 // 金额权限分离（INV-17）
@@ -230,14 +242,24 @@ const loadOverview = async () => {
 }
 
 const onDimensionChange = () => {
+  // 用户未手动改过选择器时，跟随维度切换自动填对应默认值；已手动改过则保留
+  if (!userTouched.value) {
+    statDate.value = defaultDateFor(dimension.value)
+  }
   loadOverview()
 }
 
 // 刷新：重置回默认维度与时间，再重新加载
 const handleRefresh = () => {
   dimension.value = 'year'
-  statDate.value = ''
+  statDate.value = defaultDateFor('year')
+  userTouched.value = false
   loadOverview()
+}
+
+// 用户手动改选择器值时置位，区分"用户选择"与"默认联动"
+const onStatDateChange = () => {
+  userTouched.value = true
 }
 
 // 6 张核心指标卡（INV-4：PENDING 显示"待核算"不显示 0；待核算不缩字号仅切 warning 色）
@@ -281,7 +303,7 @@ const coreCards = computed<CoreCard[]>(() => {
     {
       key: 'margin',
       label: '估算毛利',
-      drillable: true,
+      drillable: false,
       amount: true,
       display: gmVal(gm?.grossMargin) ? formatAmount(gm!.grossMargin!) : '待核算',
       pending: !gmVal(gm?.grossMargin),
@@ -290,7 +312,7 @@ const coreCards = computed<CoreCard[]>(() => {
     {
       key: 'marginRate',
       label: '毛利率',
-      drillable: true,
+      drillable: false,
       amount: false,
       display: gmVal(gm?.grossMarginRate) ? `${gm!.grossMarginRate!}%` : '待核算',
       pending: !gmVal(gm?.grossMarginRate),
@@ -412,12 +434,18 @@ const handleDrill = async (metric: string) => {
     message.warning('待交付下钻待后端端点就绪')
     return
   }
+  if (metric === 'margin' || metric === 'marginRate') {
+    message.info('毛利/毛利率为汇总口径，无单据下钻')
+    return
+  }
   drillTitle.value = METRIC_LABELS[metric] || '下钻查询'
   drillVisible.value = true
   drillLoading.value = true
   drillData.value = null
   try {
-    drillData.value = await DashboardApi.getDrill({ metric, dimension: dimension.value as StatDimension })
+    // netSales 为派生指标，后端 drill 端点以 NET_SALES 作为原始单据 metric 入参
+    const drillMetric = metric === 'netSales' ? 'NET_SALES' : metric
+    drillData.value = await DashboardApi.getDrill({ metric: drillMetric, dimension: dimension.value as StatDimension })
   } catch {
     message.warning('下钻数据加载失败，请稍后重试')
   } finally {
@@ -435,6 +463,13 @@ onMounted(() => {
   margin-bottom: 12px;
   cursor: pointer;
   min-height: 110px;
+  display: flex;
+  flex-direction: column;
+}
+.core-card .el-card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 .metric-card-label {
   font-size: 13px;
@@ -443,6 +478,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 .drill-icon {
   font-size: 12px;
@@ -452,6 +488,7 @@ onMounted(() => {
   font-size: 20px;
   font-weight: 600;
   color: var(--el-text-color-primary);
+  flex-shrink: 0;
 }
 .metric-card-value.is-pending {
   color: var(--el-color-warning);
@@ -459,12 +496,18 @@ onMounted(() => {
 .metric-card-sub {
   font-size: 12px;
   color: var(--el-text-color-regular);
-  margin-top: 4px;
   line-height: 16px;
   min-height: 16px;
+  margin-top: auto;
 }
 .chart-card {
   margin-bottom: 0;
+  min-height: 410px;
+}
+.chart-card .el-card__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .summary-list {
   display: flex;
