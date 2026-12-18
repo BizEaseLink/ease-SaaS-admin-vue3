@@ -37,38 +37,63 @@
         </template>
       </el-alert>
 
-      <!-- 核心指标卡片 -->
-      <el-row :gutter="16" class="mb-15px">
-        <el-col v-for="card in metricCards" :key="card.key" :xs="12" :sm="8" :md="6" :lg="3">
-          <el-card shadow="hover" class="metric-card" @click="handleDrill(card.key)">
-            <div class="metric-card-label">
-              {{ card.label }}
-              <Icon v-if="card.drillable" class="drill-icon" icon="ep:d-arrow-right" />
-            </div>
-            <div class="metric-card-value" :class="{ 'is-pending': card.pending }">
-              <template v-if="card.amount && !hasAmountPermission">—</template>
-              <template v-else>{{ card.display }}</template>
-            </div>
-            <div v-if="card.sub" class="metric-card-sub">{{ card.sub }}</div>
-          </el-card>
-        </el-col>
-      </el-row>
+      <!-- 指标卡分组 -->
+      <div v-for="group in metricGroups" :key="group.title" class="metric-group mb-15px">
+        <div class="metric-group-title">{{ group.title }}</div>
+        <el-row :gutter="16">
+          <el-col v-for="card in group.cards" :key="card.key" :xs="12" :sm="8" :md="6" :lg="3">
+            <el-card shadow="hover" class="metric-card" @click="handleDrill(card.key)">
+              <div class="metric-card-label">
+                {{ card.label }}
+                <Icon v-if="card.drillable" class="drill-icon" icon="ep:d-arrow-right" />
+              </div>
+              <div class="metric-card-value" :class="{ 'is-pending': card.pending }">
+                <template v-if="card.amount && !hasAmountPermission">—</template>
+                <template v-else>{{ card.display }}</template>
+              </div>
+              <div v-if="card.sub" class="metric-card-sub">{{ card.sub }}</div>
+            </el-card>
+          </el-col>
+        </el-row>
+      </div>
 
-      <!-- 库存明细 -->
+      <!-- 分类图表区 -->
+      <!-- 图1 收入与收款对比 -->
       <el-card shadow="never" class="mb-15px">
         <template #header>
-          <span class="font-600">各 SKU 成品产量与库存</span>
+          <span class="font-600">收入与收款对比</span>
         </template>
-        <el-table :data="data?.inventory ?? []" :stripe="true" :show-overflow-tooltip="true">
-          <el-table-column label="产品编号" align="center" prop="productId" />
-          <el-table-column label="产品名称" align="center" prop="productName" />
-          <el-table-column label="成品产量(kg)" align="center" prop="outputWeight" />
-          <el-table-column label="库存(kg)" align="center" prop="stockWeight" />
-        </el-table>
-        <el-empty v-if="!loading && (!data || data.inventory.length === 0)" description="暂无库存数据" :image-size="60" />
+        <Echart :options="revenueChartOption" :height="300" />
       </el-card>
 
-      <!-- 趋势图（后端趋势端点就绪后接入） -->
+      <!-- 图2 成本对比 -->
+      <el-card shadow="never" class="mb-15px">
+        <template #header>
+          <span class="font-600">成本对比</span>
+        </template>
+        <Echart :options="costChartOption" :height="300" />
+      </el-card>
+
+      <!-- 图3 毛利构成（整体口径） -->
+      <el-card shadow="never" class="mb-15px">
+        <template #header>
+          <div class="flex items-center justify-between">
+            <span class="font-600">毛利构成</span>
+            <el-tag type="info" size="small">整体口径</el-tag>
+          </div>
+        </template>
+        <Echart :options="marginChartOption" :height="300" />
+      </el-card>
+
+      <!-- 图4 库存产量对比 -->
+      <el-card shadow="never" class="mb-15px">
+        <template #header>
+          <span class="font-600">库存产量对比</span>
+        </template>
+        <Echart :options="inventoryChartOption" :height="300" />
+      </el-card>
+
+      <!-- 经营趋势（后端趋势端点就绪后接入） -->
       <el-card shadow="never">
         <template #header>
           <div class="flex items-center justify-between">
@@ -101,10 +126,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import type { EChartsOption } from 'echarts'
 import { DashboardApi, type StatDimension, type DashboardOverview, type DashboardDrillResult } from '@/api/fruit/dashboard'
 import { formatAmount } from '@/utils/formatTime'
 import { checkPermi } from '@/utils/permission'
 import { Dialog } from '@/components/Dialog'
+import Echart from '@/components/Echart/src/Echart.vue'
 
 /** 经营总览看板页（FE-7.4，BE-7.5） */
 defineOptions({ name: 'DashboardOverview' })
@@ -130,93 +157,193 @@ const loadOverview = async () => {
   }
 }
 
-// 核心指标卡片（INV-4：PENDING 时显示"待核算"不显示 0）
-// 后端扁平结构：按 dimension 取 day/month 指标组，毛利块取 d.grossMargin
-const metricCards = computed(() => {
+// 指标卡分组（INV-4：PENDING 时显示"待核算"不显示 0；待核算不缩字号，仅颜色切 warning）
+// 后端扁平结构：按 dimension 取 day/month 指标组，毛利块取 d.grossMargin（整体口径）
+interface MetricCard {
+  key: string
+  label: string
+  drillable: boolean
+  amount: boolean
+  display: string
+  pending: boolean
+  sub: string
+}
+
+const metricGroups = computed<{ title: string; cards: MetricCard[] }[]>(() => {
   const d = data.value
   if (!d) return []
   const m = dimension.value === 'month' ? d.month : d.day
-  if (!m) return []
   const gm = d.grossMargin
+  if (!m) return []
+  const gmVal = (v: string | null | undefined) => v !== null && v !== undefined
   return [
     {
-      key: 'purchase',
-      label: '采购金额',
-      drillable: true,
-      amount: true,
-      display: m.purchaseAmount !== null ? formatAmount(m.purchaseAmount) : '待核算',
-      pending: m.purchaseAmount === null,
-      sub: m.purchaseWeight !== null ? `重量 ${formatAmount(m.purchaseWeight)} kg` : '',
+      title: '经营收入',
+      cards: [
+        {
+          key: 'sales',
+          label: '销售发货',
+          drillable: true,
+          amount: true,
+          display: m.salesAmount !== null ? formatAmount(m.salesAmount) : '待核算',
+          pending: m.salesAmount === null,
+          sub: '',
+        },
+        {
+          key: 'receipt',
+          label: '已收款',
+          drillable: true,
+          amount: true,
+          display: m.receivedAmount !== null ? formatAmount(m.receivedAmount) : '待核算',
+          pending: m.receivedAmount === null,
+          sub: '',
+        },
+        {
+          key: 'receiptPending',
+          label: '待收款',
+          drillable: true,
+          amount: true,
+          display: m.pendingReceiveAmount !== null ? formatAmount(m.pendingReceiveAmount) : '待核算',
+          pending: m.pendingReceiveAmount === null,
+          sub: '',
+        },
+      ],
     },
     {
-      key: 'production',
-      label: '生产投入',
-      drillable: true,
-      amount: false,
-      display: m.productionInputWeight !== null ? `${formatAmount(m.productionInputWeight)} kg` : '待核算',
-      pending: m.productionInputWeight === null,
-      sub: '',
+      title: '成本',
+      cards: [
+        {
+          key: 'purchase',
+          label: '采购金额',
+          drillable: true,
+          amount: true,
+          display: m.purchaseAmount !== null ? formatAmount(m.purchaseAmount) : '待核算',
+          pending: m.purchaseAmount === null,
+          sub: m.purchaseWeight !== null ? `重量 ${formatAmount(m.purchaseWeight)} kg` : '',
+        },
+        {
+          key: 'labor',
+          label: '计件工资',
+          drillable: true,
+          amount: true,
+          display: m.laborAmount !== null ? formatAmount(m.laborAmount) : '待核算',
+          pending: m.laborAmount === null,
+          sub: '',
+        },
+        {
+          key: 'soldCost',
+          label: '已销售成本',
+          drillable: true,
+          amount: true,
+          display: gmVal(gm?.estimatedCostAmount) ? formatAmount(gm!.estimatedCostAmount!) : '待核算',
+          pending: !gmVal(gm?.estimatedCostAmount),
+          sub: '',
+        },
+      ],
     },
     {
-      key: 'sales',
-      label: '销售发货',
-      drillable: true,
-      amount: true,
-      display: m.salesAmount !== null ? formatAmount(m.salesAmount) : '待核算',
-      pending: m.salesAmount === null,
-      sub: '',
+      title: '生产',
+      cards: [
+        {
+          key: 'production',
+          label: '生产投入',
+          drillable: true,
+          amount: false,
+          display: m.productionInputWeight !== null ? `${formatAmount(m.productionInputWeight)} kg` : '待核算',
+          pending: m.productionInputWeight === null,
+          sub: '',
+        },
+      ],
     },
     {
-      key: 'receipt',
-      label: '已收款',
-      drillable: true,
-      amount: true,
-      display: m.receivedAmount !== null ? formatAmount(m.receivedAmount) : '待核算',
-      pending: m.receivedAmount === null,
-      sub: m.pendingReceiveAmount !== null ? `待收 ${formatAmount(m.pendingReceiveAmount)}` : '',
-    },
-    {
-      key: 'afterSale',
-      label: '售后(索赔+折让)',
-      drillable: true,
-      amount: true,
-      display:
-        m.claimAmount !== null || m.discountAmount !== null
-          ? formatAmount(
-              (Number(m.claimAmount ?? 0) + Number(m.discountAmount ?? 0)).toFixed(2)
-            )
-          : '待核算',
-      pending: m.claimAmount === null && m.discountAmount === null,
-      sub: '',
-    },
-    {
-      key: 'labor',
-      label: '计件工资',
-      drillable: true,
-      amount: true,
-      display: m.laborAmount !== null ? formatAmount(m.laborAmount) : '待核算',
-      pending: m.laborAmount === null,
-      sub: '',
-    },
-    {
-      key: 'margin',
-      label: '估算毛利',
-      drillable: true,
-      amount: true,
-      display: gm?.grossMargin !== null && gm?.grossMargin !== undefined ? formatAmount(gm.grossMargin) : '待核算',
-      pending: gm?.grossMargin === null || gm?.grossMargin === undefined,
-      sub: gm?.grossMarginRate !== null && gm?.grossMarginRate !== undefined ? `利率 ${gm.grossMarginRate}%` : '',
-    },
-    {
-      key: 'soldCost',
-      label: '已销售成本',
-      drillable: true,
-      amount: true,
-      display: gm?.estimatedCostAmount !== null && gm?.estimatedCostAmount !== undefined ? formatAmount(gm.estimatedCostAmount) : '待核算',
-      pending: gm?.estimatedCostAmount === null || gm?.estimatedCostAmount === undefined,
-      sub: '',
+      title: '毛利',
+      cards: [
+        {
+          key: 'margin',
+          label: '估算毛利',
+          drillable: true,
+          amount: true,
+          display: gmVal(gm?.grossMargin) ? formatAmount(gm!.grossMargin!) : '待核算',
+          pending: !gmVal(gm?.grossMargin),
+          sub: gmVal(gm?.grossMarginRate) ? `利率 ${gm!.grossMarginRate!}%` : '',
+        },
+      ],
     },
   ]
+})
+
+// 图表工具：null 留空不画 0（INV-4）；tooltip 显示数值+单位
+const toNum = (val: string | null | undefined) => (val === null || val === undefined ? null : Number(val))
+
+const tooltipFormatter = (unit: string) => (params: any) => {
+  const arr = Array.isArray(params) ? params : [params]
+  return arr.map((p) => `${p.seriesName}：${p.value ?? '—'} ${unit}`).join('<br/>')
+}
+
+// 图1 收入与收款对比（grouped bar，今日/本月）
+const revenueChartOption = computed<EChartsOption>(() => {
+  const d = data.value
+  const day = d?.day
+  const month = d?.month
+  return {
+    tooltip: { trigger: 'axis', formatter: tooltipFormatter('元') },
+    legend: { top: 0, data: ['今日', '本月'] },
+    grid: { left: 50, right: 20, top: 40, bottom: 30 },
+    xAxis: { type: 'category', data: ['销售发货', '已收款', '待收款'] },
+    yAxis: { type: 'value' },
+    series: [
+      { name: '今日', type: 'bar', data: [toNum(day?.salesAmount), toNum(day?.receivedAmount), toNum(day?.pendingReceiveAmount)] },
+      { name: '本月', type: 'bar', data: [toNum(month?.salesAmount), toNum(month?.receivedAmount), toNum(month?.pendingReceiveAmount)] },
+    ],
+  }
+})
+
+// 图2 成本对比（grouped bar，今日/本月；已销售成本无日/月拆分不入图）
+const costChartOption = computed<EChartsOption>(() => {
+  const d = data.value
+  const day = d?.day
+  const month = d?.month
+  return {
+    tooltip: { trigger: 'axis', formatter: tooltipFormatter('元') },
+    legend: { top: 0, data: ['今日', '本月'] },
+    grid: { left: 50, right: 20, top: 40, bottom: 30 },
+    xAxis: { type: 'category', data: ['采购金额', '计件工资'] },
+    yAxis: { type: 'value' },
+    series: [
+      { name: '今日', type: 'bar', data: [toNum(day?.purchaseAmount), toNum(day?.laborAmount)] },
+      { name: '本月', type: 'bar', data: [toNum(month?.purchaseAmount), toNum(month?.laborAmount)] },
+    ],
+  }
+})
+
+// 图3 毛利构成（bar，整体口径，仅画一份）
+const marginChartOption = computed<EChartsOption>(() => {
+  const gm = data.value?.grossMargin
+  return {
+    tooltip: { trigger: 'axis', formatter: tooltipFormatter('元') },
+    grid: { left: 50, right: 20, top: 30, bottom: 30 },
+    xAxis: { type: 'category', data: ['净销售收入', '已销售成本', '估算毛利'] },
+    yAxis: { type: 'value' },
+    series: [
+      { name: '金额', type: 'bar', data: [toNum(gm?.netSalesAmount), toNum(gm?.estimatedCostAmount), toNum(gm?.grossMargin)] },
+    ],
+  }
+})
+
+// 图4 库存产量对比（grouped bar，X轴=各 SKU 产品名）
+const inventoryChartOption = computed<EChartsOption>(() => {
+  const list = data.value?.inventory ?? []
+  return {
+    tooltip: { trigger: 'axis', formatter: tooltipFormatter('kg') },
+    legend: { top: 0, data: ['成品产量', '库存'] },
+    grid: { left: 50, right: 20, top: 40, bottom: 30 },
+    xAxis: { type: 'category', data: list.map((i) => i.productName) },
+    yAxis: { type: 'value' },
+    series: [
+      { name: '成品产量', type: 'bar', data: list.map((i) => toNum(i.outputWeight)) },
+      { name: '库存', type: 'bar', data: list.map((i) => toNum(i.stockWeight)) },
+    ],
+  }
 })
 
 // 下钻
@@ -230,7 +357,7 @@ const METRIC_LABELS: Record<string, string> = {
   production: '生产投入下钻',
   sales: '销售发货下钻',
   receipt: '收款下钻',
-  afterSale: '售后下钻',
+  receiptPending: '待收款下钻',
   labor: '计件工资下钻',
   margin: '毛利下钻',
   soldCost: '销售成本下钻',
@@ -256,13 +383,23 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.metric-group {
+  padding: 0 4px;
+}
+.metric-group-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  margin-bottom: 12px;
+}
 .metric-card {
   margin-bottom: 12px;
   cursor: pointer;
+  min-height: 110px;
 }
 .metric-card-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-regular);
   margin-bottom: 8px;
   display: flex;
   align-items: center;
@@ -270,21 +407,19 @@ onMounted(() => {
 }
 .drill-icon {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--el-text-color-placeholder);
 }
 .metric-card-value {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 .metric-card-value.is-pending {
-  font-size: 14px;
-  font-weight: 500;
-  color: #e6a23c;
+  color: var(--el-color-warning);
 }
 .metric-card-sub {
   font-size: 12px;
-  color: #909399;
+  color: var(--el-text-color-regular);
   margin-top: 4px;
 }
 .pending-reason {
