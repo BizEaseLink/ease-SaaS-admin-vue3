@@ -196,6 +196,9 @@ const open = async (type: 'create' | 'update' | 'detail', id?: number) => {
   }
 }
 
+// 暴露 open 方法给父组件（index.vue 通过 ref 调用）
+defineExpose({ open })
+
 const emit = defineEmits(['success'])
 
 const resetForm = () => {
@@ -218,7 +221,9 @@ const onCustomerChange = async (customerId: number) => {
 
 // 加载可核销应收列表（OPEN/PARTIAL 状态）
 const loadReceivables = async (customerId?: number) => {
-  const cid = customerId || form.customerId
+  // 解包响应式 Proxy：无参刷新时 form.customerId 是 reactive 引用，
+  // 直接传会被序列化成 {isTrusted,_vts} 污染 URL，后端收不到 customerId → 500
+  const cid = customerId ? Number(customerId) : Number(form.customerId)
   if (!cid) return
 
   try {
