@@ -426,7 +426,10 @@ const onProductChange = async (row: DeliveryOrderItem) => {
 
 // 加载 FIFO 候选批次
 const loadCandidateBatches = async (productId: number) => {
-  if (!form.warehouseId) {
+  // 候选批次按关联销售订单聚合查询（后端 orderId 必填），
+  // 无 salesOrderId（如 SAMPLE/INTERNAL/SCRAP 等不关联订单的发货单）时跳过，
+  // 避免传空 orderId 触发后端 @NotNull 400
+  if (!form.warehouseId || !form.salesOrderId) {
     batchCache.value[productId] = []
     return
   }
