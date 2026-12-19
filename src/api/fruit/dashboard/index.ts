@@ -81,6 +81,21 @@ export interface DashboardDrillItem {
 /** 下钻查询响应（后端 GET /fruit/dashboard/drill 返回扁平数组） */
 export type DashboardDrillResult = DashboardDrillItem[]
 
+/** trend 趋势指标：采购 / 销售 / 收款 */
+export type StatTrendMetric = 'PURCHASE' | 'SALES' | 'RECEIPT'
+
+/** trend 时间桶（对应后端 DashboardTrendRespVO.Bucket） */
+export interface DashboardTrendBucket {
+  label: string // x轴标签
+  date: string // 桶标识（day=YYYY-MM-DD，month=YYYY-MM）
+  amount: string // 金额（元）
+}
+
+/** trend 趋势响应（对应后端 DashboardTrendRespVO） */
+export interface DashboardTrendResult {
+  list: DashboardTrendBucket[]
+}
+
 // 经营看板 API
 export const DashboardApi = {
   // 经营总览（日+月双维度，后端一次返回 day/month 两套指标）
@@ -91,5 +106,10 @@ export const DashboardApi = {
   // 下钻查询（metric + dimension + filters → 对应单据/明细列表）
   getDrill: async (params: DashboardDrillReq): Promise<DashboardDrillResult> => {
     return await request.get({ url: `/fruit/dashboard/drill`, params })
+  },
+
+  // 趋势查询（metric + dimension → 时间序列桶列表，阶段A trend 端点）
+  getTrend: async (params: { metric: StatTrendMetric; dimension: StatDimension }): Promise<DashboardTrendResult> => {
+    return await request.get({ url: `/fruit/dashboard/trend`, params })
   },
 }

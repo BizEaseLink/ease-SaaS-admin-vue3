@@ -106,10 +106,10 @@
             <template #header>
               <div class="flex items-center justify-between">
                 <span class="font-600">采购趋势</span>
-                <el-tag type="info" size="small">趋势数据待后端提供</el-tag>
+                <el-tag type="info" size="small">{{ trendLabel('PURCHASE') }}</el-tag>
               </div>
             </template>
-            <el-empty description="暂无采购趋势数据（待后端趋势端点就绪）" :image-size="80" />
+            <Echart :options="purchaseTrendOption" :height="300" />
           </el-card>
         </el-col>
         <el-col :xs="24" :lg="12">
@@ -127,10 +127,10 @@
             <template #header>
               <div class="flex items-center justify-between">
                 <span class="font-600">收款与应收趋势</span>
-                <el-tag type="info" size="small">趋势数据待后端提供</el-tag>
+                <el-tag type="info" size="small">{{ trendLabel('RECEIPT') }}</el-tag>
               </div>
             </template>
-            <el-empty description="暂无财务趋势数据（待后端趋势端点就绪）" :image-size="80" />
+            <Echart :options="receiptTrendOption" :height="300" />
           </el-card>
         </el-col>
         <el-col :xs="24" :lg="12">
@@ -189,7 +189,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import type { EChartsOption } from 'echarts'
-import { DashboardApi, type StatDimension, type DashboardOverview, type DashboardDrillResult } from '@/api/fruit/dashboard'
+import { DashboardApi, type StatDimension, type DashboardOverview, type DashboardDrillResult, type StatTrendMetric, type DashboardTrendBucket } from '@/api/fruit/dashboard'
 import { formatAmount } from '@/utils/formatTime'
 import { checkPermi } from '@/utils/permission'
 import { Dialog } from '@/components/Dialog'
@@ -229,6 +229,8 @@ const loadOverview = async () => {
   if (dimension.value === 'year') {
     data.value = null
     loading.value = false
+    purchaseTrend.value = []
+    receiptTrend.value = []
     return
   }
   loading.value = true
@@ -241,12 +243,32 @@ const loadOverview = async () => {
   }
 }
 
+// trend 趋势数据（采购 + 收款应收），仅 day/month 维度后端支持
+const purchaseTrend = ref<DashboardTrendBucket[]>([])
+const receiptTrend = ref<DashboardTrendBucket[]>([])
+
+const loadTrend = async () => {
+  if (dimension.value === 'year') return
+  const dim = dimension.value as StatDimension
+  const [purchase, receipt] = await Promise.all([
+    DashboardApi.getTrend({ metric: 'PURCHASE', dimension: dim }).catch(() => ({ list: [] as DashboardTrendBucket[] })),
+    DashboardApi.getTrend({ metric: 'RECEIPT', dimension: dim }).catch(() => ({ list: [] as DashboardTrendBucket[] })),
+  ])
+  purchaseTrend.value = purchase?.list ?? []
+  receiptTrend.value = receipt?.list ?? []
+}
+
+const loadAll = () => {
+  loadOverview()
+  loadTrend()
+}
+
 const onDimensionChange = () => {
   // 用户未手动改过选择器时，跟随维度切换自动填对应默认值；已手动改过则保留
   if (!userTouched.value) {
     statDate.value = defaultDateFor(dimension.value)
   }
-  loadOverview()
+  loadAll()
 }
 
 // 刷新：重置回默认维度与时间，再重新加载
@@ -405,6 +427,37 @@ const marginChartOption = computed<EChartsOption>(() => {
   }
 })
 
+// trend 维度标签（day→按日 / month→按月）
+const trendLabel = (metric: StatTrendMetric) => {
+  const dim = dimension.value === 'day' ? '按日' : dimension.value === 'month' ? '按月' : '—'
+  return `${dim}·${metric === 'PURCHASE' ? '采购金额' : '收款金额'}`
+}
+
+// 趋势折线图 option 生成器（null 留空不画 0，INV-4）
+const buildTrendOption = (list: DashboardTrendBucket[], unit: string): EChartsOption => ({
+  tooltip: { trigger: 'axis', formatter: tooltipFormatter(unit) },
+  grid: { left: 50, right: 20, top: 20, bottom: 40 },
+  xAxis: { type: 'category', data: list.map((b) => b.label), boundaryGap: false },
+  yAxis: { type: 'value' },
+  series: [
+    {
+      name: unit === 'kg' ? '重量' : '金额',
+      type: 'line',
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 6,
+      areaStyle: { opacity: 0.1 },
+      data: list.map((b) => toNum(b.amount)),
+    },
+  ],
+})
+
+// 采购趋势（折线，真实值来自 trend 端点）
+const purchaseTrendOption = computed<EChartsOption>(() => buildTrendOption(purchaseTrend.value, '元'))
+
+// 收款与应收趋势（折线，真实值来自 trend 端点）
+const receiptTrendOption = computed<EChartsOption>(() => buildTrendOption(receiptTrend.value, '元'))
+
 // 下钻
 const drillVisible = ref(false)
 const drillLoading = ref(false)
@@ -454,7 +507,7 @@ const handleDrill = async (metric: string) => {
 }
 
 onMounted(() => {
-  loadOverview()
+  loadAll()
 })
 </script>
 
