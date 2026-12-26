@@ -10,6 +10,7 @@ export interface Product {
           unit: string; // 计量单位（FRUIT_UNIT 字典：kg/jin/ton/box_12_5/box_10/bag_20/piece/basket）
           category?: string; // 产品分类（FRUIT_PRODUCT_CATEGORY 字典：RAW=原料、SEMI_FINISHED=半成品、FINISHED=成品、OTHER=其他）
           status?: number; // 状态（0开启 1停用）
+          safeStock?: string | number | null; // 安全库存阈值（kg，低于此值触发低库存预警；留空不预警）
           remark: string; // 备注
   }
 

@@ -66,8 +66,23 @@
         </el-col>
         <el-col :xs="24" :lg="8">
           <el-card shadow="never" class="chart-card">
-            <template #header><span class="font-600">待交付摘要</span></template>
-            <el-empty description="暂无待交付数据" :image-size="80" />
+            <template #header>
+              <div class="flex items-center justify-between">
+                <span class="font-600">经营排名</span>
+                <el-radio-group v-model="rankType" size="small" @change="loadRank">
+                  <el-radio-button value="CUSTOMER">客户</el-radio-button>
+                  <el-radio-button value="PRODUCT">产品</el-radio-button>
+                  <el-radio-button value="SUPPLIER">供应商</el-radio-button>
+                </el-radio-group>
+              </div>
+            </template>
+            <div v-if="rankList.length" class="summary-list">
+              <div v-for="item in rankList" :key="item.rank" class="summary-item">
+                <span class="summary-label">{{ item.rank }}. {{ item.targetName }}</span>
+                <span class="summary-value">{{ hasAmountPermission ? formatAmount(item.amount) : '—' }}</span>
+              </div>
+            </div>
+            <el-empty v-else description="暂无排名数据" :image-size="80" />
           </el-card>
         </el-col>
       </el-row>
@@ -153,6 +168,20 @@
             原因：<span v-for="(reason, idx) in (data.pendingReasons ?? [])" :key="idx" class="pending-reason">· {{ reason }}</span>
           </div>
         </div>
+        <div v-if="data && data.lowStock && data.lowStock.length" class="mb-15px">
+          <div class="warn-title">
+            <Icon icon="ep:warning" /> 低库存预警
+            <el-tag type="danger" size="small">{{ data.lowStock.length }} 项</el-tag>
+          </div>
+          <div class="summary-list">
+            <div v-for="item in data.lowStock" :key="item.productId" class="summary-item">
+              <span class="summary-label">
+                {{ item.productName }}（库存 {{ formatAmount(item.stockWeight) }} / 阈值 {{ formatAmount(item.safeStock) }} kg）
+              </span>
+              <span class="summary-value is-pending">缺口 {{ formatAmount(item.shortage) }} kg</span>
+            </div>
+          </div>
+        </div>
         <div class="warn-grid">
           <div v-for="w in warnPlaceholders" :key="w.key" class="warn-item">
             <div class="warn-label"><Icon :icon="w.icon" /> {{ w.label }}</div>
@@ -189,7 +218,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import type { EChartsOption } from 'echarts'
-import { DashboardApi, type StatDimension, type DashboardOverview, type DashboardDrillResult, type StatTrendMetric, type DashboardTrendBucket } from '@/api/fruit/dashboard'
+import { DashboardApi, type StatDimension, type DashboardOverview, type DashboardDrillResult, type StatTrendMetric, type DashboardTrendBucket, type DashboardRankType, type DashboardRankItem } from '@/api/fruit/dashboard'
 import { formatAmount } from '@/utils/formatTime'
 import { checkPermi } from '@/utils/permission'
 import { Dialog } from '@/components/Dialog'
@@ -258,9 +287,25 @@ const loadTrend = async () => {
   receiptTrend.value = receipt?.list ?? []
 }
 
+// 经营排名（BE-8.10/D43 真实数据，rank 端点仅支持 day/month）
+const rankType = ref<DashboardRankType>('CUSTOMER')
+const rankList = ref<DashboardRankItem[]>([])
+const loadRank = async () => {
+  if (dimension.value === 'year') {
+    rankList.value = []
+    return
+  }
+  const result = await DashboardApi.getRank({
+    type: rankType.value,
+    dimension: dimension.value as StatDimension
+  }).catch(() => ({ type: rankType.value, list: [] as DashboardRankItem[] }))
+  rankList.value = result?.list ?? []
+}
+
 const loadAll = () => {
   loadOverview()
   loadTrend()
+  loadRank()
 }
 
 const onDimensionChange = () => {
@@ -276,7 +321,7 @@ const handleRefresh = () => {
   dimension.value = 'year'
   statDate.value = defaultDateFor('year')
   userTouched.value = false
-  loadOverview()
+  loadAll()
 }
 
 // 用户手动改选择器值时置位，区分"用户选择"与"默认联动"
@@ -375,10 +420,9 @@ const prodSummary = computed<{ label: string; value: string; pending: boolean }[
   ]
 })
 
-// 经营预警占位项（待交付/低库存，待后端端点就绪）
+// 经营预警占位项（仅待交付订单尚未提供后端统计；低库存已接入 overview.lowStock 真实数据）
 const warnPlaceholders = [
   { key: 'pending-delivery', label: '待交付订单', icon: 'ep:box' },
-  { key: 'low-stock', label: '低库存', icon: 'ep:warning' },
 ]
 
 // 图表工具：null 留空不画 0（INV-4）；tooltip 显示数值+单位

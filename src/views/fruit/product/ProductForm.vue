@@ -73,6 +73,9 @@
           />
         </el-select>
       </el-form-item>
+      <el-form-item label="安全库存(kg)" prop="safeStock">
+        <el-input v-model="formData.safeStock" placeholder="留空表示不预警，如 1000.000" class="!w-240px" />
+      </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
@@ -121,13 +124,17 @@ const formData = ref({
   unit: undefined,
   category: undefined,
   status: undefined,
+  safeStock: undefined,
   remark: undefined
 })
 const formRules = reactive({
   name: [{ required: true, message: '产品名称不能为空', trigger: 'blur' }],
   fruitTypeId: [{ required: true, message: '水果品种不能为空', trigger: 'blur' }],
   category: [{ required: true, message: '产品分类不能为空', trigger: 'blur' }],
-  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }]
+  status: [{ required: true, message: '状态不能为空', trigger: 'blur' }],
+  safeStock: [
+    { pattern: /^\d+(\.\d{1,3})?$/, message: '安全库存须为非负数字，最多 3 位小数', trigger: 'blur' }
+  ]
 })
 const formRef = ref() // 表单 Ref
 
@@ -211,6 +218,7 @@ const resetForm = () => {
     unit: undefined,
     category: undefined,
     status: undefined,
+    safeStock: undefined,
     remark: undefined
   }
   attrValueIds.value = []

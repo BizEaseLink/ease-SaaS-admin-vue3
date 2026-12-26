@@ -50,15 +50,42 @@ export interface GrossMarginOverview {
   pendingBatches: PendingBatchItem[] // 待核算批次清单（PENDING）
 }
 
+/** 低库存预警项（对应 LowStockVO，BE-8.10/D43） */
+export interface LowStockItem {
+  productId: number // 产品编号
+  productName: string // 产品名称
+  stockWeight: string // 当前库存(kg)
+  safeStock: string // 安全库存阈值(kg)
+  shortage: string // 缺口量(kg) = 安全库存 − 当前库存
+}
+
 /** 经营总览响应（对应 OverviewRespVO，扁平结构） */
 export interface DashboardOverview {
   day: OverviewMetrics | null // 今日指标
   month: OverviewMetrics | null // 本月指标
   inventory: InventorySku[] // 各 SKU 成品产量与库存
+  lowStock: LowStockItem[] // 低库存预警清单（BE-8.10/D43）
   grossMargin: GrossMarginOverview | null // 估算毛利概览（全量，含待核算批次清单）
   pendingBatchCount: number // 待核算批次数量
   pendingReasons: string[] // 待核算原因清单
   statTime?: string // 统计时间（后端可选返回）
+}
+
+/** 排名类型（客户/产品/供应商） */
+export type DashboardRankType = 'CUSTOMER' | 'PRODUCT' | 'SUPPLIER'
+
+/** 排名项（对应 DashboardRankItemVO） */
+export interface DashboardRankItem {
+  rank: number // 排名序号（从 1 开始）
+  targetId: number // 主体编号
+  targetName: string // 主体名称
+  amount: string // 金额（元）
+}
+
+/** 排名响应（对应 DashboardRankRespVO） */
+export interface DashboardRankResp {
+  type: DashboardRankType
+  list: DashboardRankItem[]
 }
 
 /** 下钻查询请求 */
@@ -111,5 +138,14 @@ export const DashboardApi = {
   // 趋势查询（metric + dimension → 时间序列桶列表，阶段A trend 端点）
   getTrend: async (params: { metric: StatTrendMetric; dimension: StatDimension }): Promise<DashboardTrendResult> => {
     return await request.get({ url: `/fruit/dashboard/trend`, params })
+  },
+
+  // 经营排名（type + dimension → 排名列表，BE-8.10/D43）
+  getRank: async (params: {
+    type: DashboardRankType
+    dimension: StatDimension
+    limit?: number
+  }): Promise<DashboardRankResp> => {
+    return await request.get({ url: `/fruit/dashboard/rank`, params })
   },
 }
