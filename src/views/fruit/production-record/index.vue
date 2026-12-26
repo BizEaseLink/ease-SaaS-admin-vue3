@@ -25,6 +25,7 @@
       <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+        <ExcelTableActions mode="export" type="PRODUCTION_RECORD" :filters="{ status: queryParams.status }" />
         <el-button type="primary" plain @click="openForm('create')" v-hasPermi="['fruit:production-record:create']">
           <Icon icon="ep:plus" class="mr-5px" /> 新增
         </el-button>
@@ -84,6 +85,7 @@
 </template>
 
 <script setup lang="ts">
+import ExcelTableActions from '../excel/components/ExcelTableActions.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { TypeApi } from '@/api/fruit/fruit-type'

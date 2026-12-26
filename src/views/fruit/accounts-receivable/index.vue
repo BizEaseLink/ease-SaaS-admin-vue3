@@ -20,6 +20,7 @@
       <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+        <ExcelTableActions mode="export" type="ACCOUNTS_RECEIVABLE" :filters="{ startTime: queryParams.createTime && queryParams.createTime[0], endTime: queryParams.createTime && queryParams.createTime[1], status: queryParams.status }" />
         <el-button type="primary" plain @click="handleUncollected">未收款查询</el-button>
         <el-radio-group v-model="viewMode" @change="handleQuery">
           <el-radio-button label="detail">按单据</el-radio-button>
@@ -122,6 +123,7 @@
 </template>
 
 <script setup lang="ts">
+import ExcelTableActions from '../excel/components/ExcelTableActions.vue'
 import { AccountsReceivableApi, AccountsReceivable } from '@/api/fruit/accounts-receivable'
 import { CustomerApi, Customer } from '@/api/fruit/customer'
 import { formatAmount } from '@/utils/formatTime'

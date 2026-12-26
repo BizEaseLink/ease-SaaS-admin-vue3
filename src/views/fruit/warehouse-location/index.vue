@@ -88,6 +88,7 @@
         >
           <Icon icon="ep:download" class="mr-5px" /> 导出
         </el-button>
+        <ExcelTableActions mode="import" type="WAREHOUSE_LOCATION" @success="getList" />
         <el-button
             type="danger"
             plain
@@ -171,6 +172,7 @@ import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { isEmpty } from '@/utils/is'
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
+import ExcelTableActions from '../excel/components/ExcelTableActions.vue'
 import { WarehouseLocationApi, WarehouseLocation } from '@/api/fruit/warehouse-location'
 import { WarehouseApi } from '@/api/fruit/warehouse'
 import WarehouseLocationForm from './WarehouseLocationForm.vue'

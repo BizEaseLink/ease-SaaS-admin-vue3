@@ -142,6 +142,7 @@
         >
           <Icon icon="ep:download" class="mr-5px" /> 导出
         </el-button>
+        <ExcelTableActions mode="import" type="PRODUCT" @success="getList" />
         <el-button
             type="danger"
             plain
@@ -239,6 +240,7 @@ import { getIntDictOptions, getDictOptions, DICT_TYPE } from '@/utils/dict'
 import { isEmpty } from '@/utils/is'
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
+import ExcelTableActions from '../excel/components/ExcelTableActions.vue'
 import { ProductApi, Product } from '@/api/fruit/product'
 import { TypeApi } from '@/api/fruit/fruit-type'
 import { ProductAttributeApi } from '@/api/fruit/product-attribute'

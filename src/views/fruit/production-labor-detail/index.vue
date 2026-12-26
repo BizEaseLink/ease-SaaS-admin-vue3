@@ -20,6 +20,7 @@
       <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+        <ExcelTableActions mode="export" type="LABOR_DETAIL" :filters="{ status: queryParams.settlementStatus }" />
       </el-form-item>
     </el-form>
   </ContentWrap>
@@ -84,6 +85,7 @@
 </template>
 
 <script setup lang="ts">
+import ExcelTableActions from '../excel/components/ExcelTableActions.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ProductionLaborDetailApi } from '@/api/fruit/production-record'

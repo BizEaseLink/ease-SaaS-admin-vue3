@@ -81,6 +81,7 @@
         >
           <Icon icon="ep:download" class="mr-5px" /> 导出
         </el-button>
+        <ExcelTableActions mode="import" type="EMPLOYEE" @success="getList" />
         <el-button
             type="danger"
             plain
@@ -161,6 +162,7 @@ import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { isEmpty } from '@/utils/is'
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
+import ExcelTableActions from '../excel/components/ExcelTableActions.vue'
 import { EmployeeApi, Employee } from '@/api/fruit/employee'
 import EmployeeForm from './EmployeeForm.vue'
 

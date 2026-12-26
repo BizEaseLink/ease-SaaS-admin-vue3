@@ -112,6 +112,7 @@
           <el-form-item class="!w-full">
             <el-button @click="handleTransactionQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
             <el-button @click="resetTransactionQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+            <ExcelTableActions mode="export" type="INVENTORY_TRANSACTION" :filters="{ startTime: transactionQuery.occurredAt && transactionQuery.occurredAt[0], endTime: transactionQuery.occurredAt && transactionQuery.occurredAt[1] }" />
           </el-form-item>
         </el-form>
 
@@ -143,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import ExcelTableActions from '../excel/components/ExcelTableActions.vue'
 import { ref, reactive, onMounted, watch } from 'vue'
 import { InventoryApi, type InventoryBalance, type InventoryTransaction } from '@/api/fruit/inventory'
 import { ProductApi } from '@/api/fruit/product'

@@ -40,6 +40,7 @@
       <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+        <ExcelTableActions mode="export" type="SALES_DELIVERY" :filters="{ startTime: queryParams.deliveryTime && queryParams.deliveryTime[0], endTime: queryParams.deliveryTime && queryParams.deliveryTime[1], status: queryParams.status }" />
         <el-button type="primary" plain @click="openForm('create')" v-hasPermi="['fruit:sales-delivery:create']">
           <Icon icon="ep:plus" class="mr-5px" /> 新增
         </el-button>
@@ -122,6 +123,7 @@
 </template>
 
 <script setup lang="ts">
+import ExcelTableActions from '../excel/components/ExcelTableActions.vue'
 import { useRouter } from 'vue-router'
 import { DeliveryOrderApi, DeliveryOrder } from '@/api/fruit/delivery-order'
 import { CustomerApi, Customer } from '@/api/fruit/customer'

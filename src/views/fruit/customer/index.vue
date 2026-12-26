@@ -99,6 +99,7 @@
         >
           <Icon icon="ep:download" class="mr-5px" /> 导出
         </el-button>
+        <ExcelTableActions mode="import" type="CUSTOMER" @success="getList" />
         <el-button
             type="danger"
             plain
@@ -181,6 +182,7 @@ import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { isEmpty } from '@/utils/is'
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
+import ExcelTableActions from '../excel/components/ExcelTableActions.vue'
 import { CustomerApi, Customer } from '@/api/fruit/customer'
 import CustomerForm from './CustomerForm.vue'
 
