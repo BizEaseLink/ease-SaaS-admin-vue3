@@ -126,6 +126,11 @@ export const ProductionLaborDetailApi = {
     return await request.get({ url: `/fruit/production-labor-detail/page`, params })
   },
 
+  // 查询计件明细详情（打印用，BE-8.1 新增；权限 fruit:production-labor-detail:query-amount 控制单价）
+  getProductionLaborDetail: async (id: number) => {
+    return await request.get({ url: `/fruit/production-labor-detail/get?id=` + id })
+  },
+
   // 查询计件明细汇总（按员工/日期/工序，数量+金额；权限 fruit:production-labor-detail:query）
   getProductionLaborDetailSummary: async (params: ProductionLaborDetailSummaryReqVO) => {
     return await request.get({ url: `/fruit/production-labor-detail/summary`, params })

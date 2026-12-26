@@ -44,6 +44,18 @@
           </el-table-column>
           <el-table-column label="备注" align="center" prop="remark" />
           <el-table-column label="创建时间" align="center" prop="createTime" />
+          <el-table-column label="操作" align="center" min-width="100px" fixed="right">
+            <template #default="scope">
+              <el-button
+                link
+                type="primary"
+                @click="handlePrint(scope.row)"
+                v-hasPermi="['fruit:print:query']"
+              >
+                打印
+              </el-button>
+            </template>
+          </el-table-column>
         </el-table>
         <Pagination
           :total="total"
@@ -73,6 +85,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ProductionLaborDetailApi } from '@/api/fruit/production-record'
 import { EmployeeApi } from '@/api/fruit/employee'
 import { ProcessTypeApi } from '@/api/fruit/process-type'
@@ -88,6 +101,16 @@ const SETTLEMENT_OPTIONS = [
 ]
 const SETTLEMENT_TAG: Record<string, string> = { UNSETTLED: 'warning', SETTLED: 'success' }
 const settlementLabel = (status?: string) => SETTLEMENT_OPTIONS.find((s) => s.value === status)?.label ?? status ?? ''
+
+const router = useRouter()
+
+/** 跳转打印预览页 */
+function handlePrint(row: any) {
+  router.push({
+    path: '/fruit/print-center/preview',
+    query: { type: 'production-labor-detail', id: row.id }
+  })
+}
 
 const activeView = ref('detail')
 const loading = ref(false)

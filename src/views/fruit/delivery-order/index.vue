@@ -67,6 +67,9 @@
       </el-table-column>
       <el-table-column label="操作" align="center" min-width="280px" fixed="right">
         <template #default="scope">
+          <el-button link type="primary" @click="handlePrint(scope.row)" v-hasPermi="['fruit:print:query']">
+            打印
+          </el-button>
           <el-button link type="primary" @click="openForm('detail', scope.row.id)" v-hasPermi="['fruit:sales-delivery:query']">查看</el-button>
           <el-button
             link
@@ -119,9 +122,11 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import { DeliveryOrderApi, DeliveryOrder } from '@/api/fruit/delivery-order'
 import { CustomerApi, Customer } from '@/api/fruit/customer'
 import { dateFormatter, formatAmount } from '@/utils/formatTime'
+import DeliveryOrderForm from './DeliveryOrderForm.vue'
 
 defineOptions({ name: 'DeliveryOrder' })
 
@@ -141,6 +146,16 @@ const STATUS_TAG: Record<string, string> = {
 
 const statusLabel = (status: string) => {
   return STATUS_OPTIONS.find(s => s.value === status)?.label || status
+}
+
+const router = useRouter()
+
+/** 跳转打印预览页 */
+function handlePrint(row: DeliveryOrder) {
+  router.push({
+    path: '/fruit/print-center/preview',
+    query: { type: 'delivery-order', id: row.id }
+  })
 }
 
 const loading = ref(true)

@@ -54,6 +54,9 @@
       </el-table-column>
       <el-table-column label="操作" align="center" min-width="240px">
         <template #default="scope">
+          <el-button link type="primary" @click="handlePrint(scope.row)" v-hasPermi="['fruit:print:query']">
+            打印
+          </el-button>
           <el-button link type="primary" v-if="scope.row.status === 'DRAFT'" @click="openForm('update', scope.row.id)" v-hasPermi="['fruit:production-record:update']">
             编辑
           </el-button>
@@ -82,6 +85,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { TypeApi } from '@/api/fruit/fruit-type'
 import { ProductionBatchApi } from '@/api/fruit/production-batch'
 import { EmployeeApi } from '@/api/fruit/employee'
@@ -101,6 +105,16 @@ const STATUS_OPTIONS = [
 ]
 const STATUS_TAG: Record<string, string> = { DRAFT: '', CONFIRMED: 'success', CANCELLED: 'info' }
 const statusLabel = (status?: string) => STATUS_OPTIONS.find((s) => s.value === status)?.label ?? status ?? ''
+
+const router = useRouter()
+
+/** 跳转打印预览页 */
+function handlePrint(row: any) {
+  router.push({
+    path: '/fruit/print-center/preview',
+    query: { type: 'production-record', id: row.id }
+  })
+}
 
 const loading = ref(false)
 const list = ref<any[]>([])

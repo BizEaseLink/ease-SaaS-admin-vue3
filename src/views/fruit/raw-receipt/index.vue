@@ -57,6 +57,14 @@
           <el-button
             link
             type="primary"
+            @click="handlePrint(scope.row)"
+            v-hasPermi="['fruit:print:query']"
+          >
+            打印
+          </el-button>
+          <el-button
+            link
+            type="primary"
             v-if="scope.row.status === 'DRAFT'"
             @click="openForm('update', scope.row.id)"
             v-hasPermi="['fruit:raw-receipt:update']"
@@ -97,6 +105,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { SupplierApi } from '@/api/fruit/supplier'
 import { ProductionBatchApi } from '@/api/fruit/production-batch'
 import { WarehouseApi } from '@/api/fruit/warehouse'
@@ -116,6 +125,16 @@ const STATUS_OPTIONS = [
 ]
 const STATUS_TAG: Record<string, string> = { DRAFT: '', CONFIRMED: 'success', CANCELLED: 'info' }
 const statusLabel = (status?: string) => STATUS_OPTIONS.find((s) => s.value === status)?.label ?? status ?? ''
+
+const router = useRouter()
+
+/** 跳转打印预览页 */
+function handlePrint(row: RawMaterialReceipt) {
+  router.push({
+    path: '/fruit/print-center/preview',
+    query: { type: 'raw-receipt', id: row.id }
+  })
+}
 
 const loading = ref(true)
 const list = ref<RawMaterialReceipt[]>([])

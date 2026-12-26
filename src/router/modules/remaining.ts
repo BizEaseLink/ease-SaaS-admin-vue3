@@ -1344,6 +1344,37 @@ const remainingRouter: AppRouteRecordRaw[] = [
         meta: { hidden: true, title: '新建工资结算单' }
       }
     ]
+  },
+  {
+    // FE-8.1 计件明细列表页路由（后端阶段3未建主菜单的 pre-existing gap，
+    // 为打印中心提供计件单打印入口跳转，hidden 非菜单入口）
+    path: '/fruit/production-labor-detail',
+    component: Layout,
+    name: 'FruitProductionLaborDetailRoot',
+    meta: { hidden: true, title: '计件明细' },
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/fruit/production-labor-detail/index.vue'),
+        name: 'FruitProductionLaborDetail',
+        meta: { hidden: true, title: '计件明细' }
+      }
+    ]
+  },
+  {
+    // FE-8.1 单据打印预览页（由各单据列表页打印按钮跳转，非菜单入口）
+    path: '/fruit/print-center',
+    component: Layout,
+    name: 'FruitPrintCenterRoot',
+    meta: { hidden: true, title: '单据打印预览' },
+    children: [
+      {
+        path: 'preview',
+        component: () => import('@/views/fruit/printCenter/PrintPreview.vue'),
+        name: 'FruitPrintPreview',
+        meta: { hidden: true, title: '单据打印预览' }
+      }
+    ]
   }
 ]
 
