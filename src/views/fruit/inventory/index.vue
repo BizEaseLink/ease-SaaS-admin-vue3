@@ -112,7 +112,7 @@
           <el-form-item class="!w-full">
             <el-button @click="handleTransactionQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
             <el-button @click="resetTransactionQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-            <ExcelTableActions mode="export" type="INVENTORY_TRANSACTION" :filters="{ startTime: transactionQuery.occurredAt && transactionQuery.occurredAt[0], endTime: transactionQuery.occurredAt && transactionQuery.occurredAt[1] }" />
+            <ExcelTableActions mode="both" type="INVENTORY_TRANSACTION" :filters="{ startTime: transactionQuery.occurredAt && transactionQuery.occurredAt[0], endTime: transactionQuery.occurredAt && transactionQuery.occurredAt[1] }" @success="getTransactionList" />
           </el-form-item>
         </el-form>
 

@@ -6,7 +6,7 @@
 -->
 <template>
   <span class="inline-flex items-center gap-8px">
-    <template v-if="mode === 'import'">
+    <template v-if="mode === 'import' || mode === 'both'">
       <el-button
         :loading="templateLoading"
         v-hasPermi="['fruit:excel:template']"
@@ -24,7 +24,7 @@
       </el-button>
     </template>
     <el-button
-      v-else
+      v-if="mode === 'export' || mode === 'both'"
       type="success"
       plain
       :loading="exportLoading"
@@ -35,9 +35,9 @@
     </el-button>
 
     <el-dialog
-      v-if="mode === 'import'"
+      v-if="mode === 'import' || mode === 'both'"
       v-model="dialogVisible"
-      :title="`导入${importLabels[props.type as ExcelImportTypeName] || ''}`"
+      :title="`导入${typeLabels[props.type] || ''}`"
       width="640px"
       append-to-body
     >
@@ -64,6 +64,13 @@
           :type="importResult.failCount > 0 ? 'error' : 'success'"
           :closable="false"
           :title="`共 ${importResult.total} 行：成功 ${importResult.successCount} 行，失败 ${importResult.failCount} 行`"
+        />
+        <el-alert
+          v-if="importResult.notice"
+          type="warning"
+          :closable="false"
+          :title="importResult.notice"
+          class="mt-8px"
         />
         <el-table
           v-if="importResult.errors?.length"
@@ -105,7 +112,8 @@ defineOptions({ name: 'FruitExcelTableActions' })
 
 const props = withDefaults(
   defineProps<{
-    mode: 'import' | 'export'
+    mode: 'import' | 'export' | 'both'
+    /** 导入/导出类型编码（14 类同名：6 类基础资料 + 8 类单据/报表） */
     type: ExcelImportTypeName | ExcelExportTypeName
     label?: string
     /** 导出时透传当前列表的过滤条件（与 ExcelExportTypeEnum 的 dateField/statusField 对应） */
@@ -120,16 +128,13 @@ const emit = defineEmits<{
 
 const message = useMessage()
 
-const importLabels: Record<ExcelImportTypeName, string> = {
+const typeLabels: Record<ExcelImportTypeName | ExcelExportTypeName, string> = {
   SUPPLIER: '供应商',
   CUSTOMER: '客户',
   EMPLOYEE: '员工',
   PRODUCT: '产品 SKU',
   WAREHOUSE: '仓库',
-  WAREHOUSE_LOCATION: '库位'
-}
-
-const exportLabels: Record<ExcelExportTypeName, string> = {
+  WAREHOUSE_LOCATION: '库位',
   RAW_RECEIPT: '原料验收单',
   PRODUCTION_RECORD: '生产记录',
   LABOR_DETAIL: '计件明细',
@@ -167,7 +172,7 @@ const handleDownloadTemplate = async () => {
   templateLoading.value = true
   try {
     const res = await ExcelApi.downloadTemplate(props.type as ExcelImportTypeName)
-    download.excel(res as any, `${importLabels[props.type as ExcelImportTypeName] || props.type}导入模板.xlsx`)
+    download.excel(res as any, `${typeLabels[props.type] || props.type}导入模板.xlsx`)
   } finally {
     templateLoading.value = false
   }
@@ -183,10 +188,14 @@ const handleImport = async () => {
     importResult.value = resp
     if (resp?.failCount > 0) {
       message.error(`导入存在 ${resp.failCount} 行错误，整体未写库`)
+    } else if (resp?.notice) {
+      message.warning(resp.notice)
     } else {
       message.success(`成功导入 ${resp?.successCount ?? 0} 行`)
       emit('success', resp)
     }
+  } catch (e: any) {
+    message.error(e?.msg || '导入失败，请检查文件后重试')
   } finally {
     importLoading.value = false
   }
@@ -199,7 +208,7 @@ const handleExport = async () => {
       type: props.type as ExcelExportTypeName,
       ...props.filters
     })
-    download.excel(res as any, `${exportLabels[props.type as ExcelExportTypeName] || props.type}.xlsx`)
+    download.excel(res as any, `${typeLabels[props.type] || props.type}.xlsx`)
   } finally {
     exportLoading.value = false
   }

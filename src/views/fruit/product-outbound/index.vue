@@ -25,7 +25,7 @@
       <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-        <ExcelTableActions mode="export" type="PRODUCT_OUTBOUND" :filters="{ startTime: queryParams.outboundTime && queryParams.outboundTime[0] || queryParams.outboundTimeStart, endTime: queryParams.outboundTime && queryParams.outboundTime[1] || queryParams.outboundTimeEnd, status: queryParams.status }" />
+        <ExcelTableActions mode="both" type="PRODUCT_OUTBOUND" :filters="{ startTime: queryParams.outboundTime && queryParams.outboundTime[0] || queryParams.outboundTimeStart, endTime: queryParams.outboundTime && queryParams.outboundTime[1] || queryParams.outboundTimeEnd, status: queryParams.status }" @success="getList" />
         <el-button type="primary" plain @click="openForm('create')" v-hasPermi="['fruit:product-outbound:create']">
           <Icon icon="ep:plus" class="mr-5px" /> 新增
         </el-button>

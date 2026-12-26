@@ -1,6 +1,6 @@
 import request from '@/config/axios'
 
-/** 基础资料导入类型（BE-8.5） */
+/** Excel 导入类型（6 类基础资料 + 8 类单据/报表，与 ExcelImportTypeEnum 一致） */
 export type ExcelImportTypeName =
   | 'SUPPLIER'
   | 'CUSTOMER'
@@ -8,6 +8,14 @@ export type ExcelImportTypeName =
   | 'PRODUCT'
   | 'WAREHOUSE'
   | 'WAREHOUSE_LOCATION'
+  | 'RAW_RECEIPT'
+  | 'PRODUCTION_RECORD'
+  | 'LABOR_DETAIL'
+  | 'PRODUCT_INBOUND'
+  | 'PRODUCT_OUTBOUND'
+  | 'SALES_DELIVERY'
+  | 'ACCOUNTS_RECEIVABLE'
+  | 'INVENTORY_TRANSACTION'
 
 /** 单据/报表导出类型（BE-8.6） */
 export type ExcelExportTypeName =
@@ -33,6 +41,7 @@ export interface ExcelImportResp {
   successCount: number
   failCount: number
   errors: ExcelImportError[]
+  notice?: string // 系统派生数据仅校验不写库等处理说明
 }
 
 /** Excel 导入导出 API */

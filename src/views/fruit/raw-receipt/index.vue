@@ -25,7 +25,7 @@
       <el-form-item class="!w-full">
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-        <ExcelTableActions mode="export" type="RAW_RECEIPT" :filters="{ startTime: queryParams.receiptDate && queryParams.receiptDate[0], endTime: queryParams.receiptDate && queryParams.receiptDate[1], status: queryParams.status }" />
+        <ExcelTableActions mode="both" type="RAW_RECEIPT" :filters="{ startTime: queryParams.receiptDate && queryParams.receiptDate[0], endTime: queryParams.receiptDate && queryParams.receiptDate[1], status: queryParams.status }" @success="getList" />
         <el-button type="primary" plain @click="openForm('create')" v-hasPermi="['fruit:raw-receipt:create']">
           <Icon icon="ep:plus" class="mr-5px" /> 新增
         </el-button>
