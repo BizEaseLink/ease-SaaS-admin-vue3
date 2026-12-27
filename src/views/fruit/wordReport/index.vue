@@ -5,6 +5,23 @@
 -->
 <template>
   <div class="word-report-page">
+    <el-tabs v-model="pageMode" class="mb-12px">
+      <el-tab-pane label="生成报告" name="create" />
+      <el-tab-pane label="生成记录" name="records" />
+    </el-tabs>
+
+    <template v-if="pageMode === 'create'">
+    <el-alert
+      v-if="previewRecordInfo"
+      :title="`正在预览历史生成记录：${previewRecordInfo}（数据为生成时快照，非实时业务数据）`"
+      type="info"
+      show-icon
+      class="mb-12px"
+    >
+      <template #default>
+        <el-button link type="primary" @click="backToRecordList">返回生成记录列表</el-button>
+      </template>
+    </el-alert>
     <el-card shadow="never" class="mb-12px">
       <template #header>
         <div class="flex items-center justify-between">
@@ -529,12 +546,84 @@
         </div>
       </div>
     </el-card>
+    </template>
+
+    <template v-else>
+      <el-card shadow="never" class="mb-12px">
+        <template #header>
+          <div class="flex justify-between items-center">
+            <span>Word 报告生成记录</span>
+            <span class="text-12px text-#909399">按生成时的数据结构快照预览或重新下载，不存 .docx 文件</span>
+          </div>
+        </template>
+        <el-form :inline="true" class="report-form">
+          <el-form-item label="报告类型">
+            <el-select v-model="recordQuery.reportType" clearable placeholder="全部" class="!w-150px">
+              <el-option label="客户对账表" value="STATEMENT" />
+              <el-option label="出货单" value="DELIVERY" />
+              <el-option label="检验报告" value="INSPECTION" />
+              <el-option label="报价单" value="QUOTATION" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="单号/客户">
+            <el-input v-model="recordQuery.keyword" clearable placeholder="单号或客户名称" class="!w-220px" @keyup.enter="loadRecords" />
+          </el-form-item>
+          <el-form-item label="生成时间">
+            <el-date-picker
+              v-model="recordQuery.timeRange"
+              type="daterange"
+              value-format="YYYY-MM-DD"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              class="!w-260px"
+            />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="recordLoading" @click="loadRecords">查询</el-button>
+            <el-button @click="resetRecordQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+      <el-card shadow="never">
+        <el-table v-loading="recordLoading" :data="recordList" border size="small">
+          <el-table-column prop="id" label="ID" width="80" align="center" />
+          <el-table-column label="报告类型" width="125" align="center">
+            <template #default="{ row }">
+              <el-tag size="small" effect="plain">{{ reportTypeLabel(row.reportType) }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="bizNo" label="业务单号" min-width="160" />
+          <el-table-column prop="title" label="标题" min-width="160" />
+          <el-table-column prop="customerName" label="客户" min-width="130" />
+          <el-table-column prop="creator" label="生成人" width="110" align="center" />
+          <el-table-column prop="createTime" label="生成时间" width="165" align="center" />
+          <el-table-column label="操作" width="215" align="center">
+            <template #default="{ row }">
+              <el-button link type="primary" @click="previewRecord(row)">预览</el-button>
+              <el-button link type="success" @click="downloadRecord(row)">下载 Word</el-button>
+              <el-button link type="danger" @click="deleteRecord(row)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="flex justify-end mt-12px">
+          <el-pagination
+            v-model:current-page="recordQuery.pageNo"
+            v-model:page-size="recordQuery.pageSize"
+            :total="recordTotal"
+            :page-sizes="[10, 20, 50]"
+            layout="total, sizes, prev, pager, next"
+            @size-change="loadRecords"
+            @current-change="loadRecords"
+          />
+        </div>
+      </el-card>
+    </template>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
-import { ElMessage, type UploadFile, type UploadInstance } from 'element-plus'
+import { ElMessage, ElMessageBox, type UploadFile, type UploadInstance } from 'element-plus'
 import download from '@/utils/download'
 import { CustomerApi } from '@/api/fruit/customer'
 import { DeliveryOrderApi } from '@/api/fruit/delivery-order'
@@ -545,7 +634,8 @@ import {
   type DeliveryNoteData,
   type QuotationItem,
   type QuotationProductOption,
-  type QuotationReq
+  type QuotationReq,
+  type WordReportRecord
 } from '@/api/fruit/wordReport'
 
 defineOptions({ name: 'FruitWordReport' })
@@ -1019,6 +1109,126 @@ ${styles}
   setTimeout(() => printWin.print(), 600)
   printWin.onafterprint = () => printWin.close()
 }
+
+// ========== 生成记录（数据结构快照，可预览 / 重新下载 / 删除） ==========
+const pageMode = ref<'create' | 'records'>('create')
+const previewRecordInfo = ref('')
+const recordLoading = ref(false)
+const recordList = ref<WordReportRecord[]>([])
+const recordTotal = ref(0)
+const recordQuery = reactive({
+  pageNo: 1,
+  pageSize: 10,
+  reportType: '',
+  keyword: '',
+  timeRange: [] as string[]
+})
+
+const RECORD_TYPE_LABELS: Record<string, string> = {
+  STATEMENT: '客户对账表',
+  DELIVERY: '出货单',
+  INSPECTION: '检验报告',
+  QUOTATION: '报价单'
+}
+const reportTypeLabel = (type: string) => RECORD_TYPE_LABELS[type] || type
+
+async function loadRecords() {
+  recordLoading.value = true
+  try {
+    const res = await WordReportApi.getRecordPage({
+      pageNo: recordQuery.pageNo,
+      pageSize: recordQuery.pageSize,
+      reportType: recordQuery.reportType || undefined,
+      keyword: recordQuery.keyword || undefined,
+      createTimeStart: recordQuery.timeRange?.[0] ? `${recordQuery.timeRange[0]} 00:00:00` : undefined,
+      createTimeEnd: recordQuery.timeRange?.[1] ? `${recordQuery.timeRange[1]} 23:59:59` : undefined
+    })
+    recordList.value = res?.list || []
+    recordTotal.value = res?.total || 0
+  } finally {
+    recordLoading.value = false
+  }
+}
+
+function resetRecordQuery() {
+  recordQuery.reportType = ''
+  recordQuery.keyword = ''
+  recordQuery.timeRange = []
+  recordQuery.pageNo = 1
+  loadRecords()
+}
+
+function backToRecordList() {
+  previewRecordInfo.value = ''
+  pageMode.value = 'records'
+  loadRecords()
+}
+
+const parseJson = (json?: string): any => {
+  if (!json) return null
+  try {
+    return JSON.parse(json)
+  } catch {
+    return null
+  }
+}
+
+async function previewRecord(row: WordReportRecord) {
+  const detail = await WordReportApi.getRecord(row.id)
+  const data = parseJson(detail.dataJson)
+  const params = parseJson(detail.paramsJson)
+  if (!data) {
+    ElMessage.warning('该记录缺少数据快照')
+    return
+  }
+  if (detail.reportType === 'STATEMENT') {
+    statementData.value = data as CustomerStatementData
+    if (Array.isArray(params?.sections)) statementSections.value = params.sections
+    if (Array.isArray(params?.summaryItems)) statementSummaryItems.value = params.summaryItems
+    reportType.value = 'statement'
+  } else if (detail.reportType === 'DELIVERY') {
+    deliveryData.value = data as DeliveryNoteData
+    reportType.value = 'delivery'
+  } else if (detail.reportType === 'QUOTATION') {
+    Object.assign(quotation, data as QuotationReq)
+    quotationPreview.value = true
+    reportType.value = 'quotation'
+  } else if (detail.reportType === 'INSPECTION') {
+    Object.keys(formData).forEach((key) => delete formData[key])
+    Object.assign(formData, data)
+    previewVisible.value = true
+    reportType.value = 'inspection'
+  } else {
+    ElMessage.warning('未知报告类型')
+    return
+  }
+  previewRecordInfo.value = `${row.title || reportTypeLabel(row.reportType)} · ${row.bizNo || ''} · ${formatTime(row.createTime)}`
+  pageMode.value = 'create'
+}
+
+async function downloadRecord(row: WordReportRecord) {
+  const res = await WordReportApi.downloadFromRecord(row.id)
+  const name = `${row.title || 'Word报告'}${row.bizNo ? '_' + row.bizNo : ''}.docx`
+  saveDocx(res, name)
+  ElMessage.success('已按数据快照重新生成并下载')
+}
+
+async function deleteRecord(row: WordReportRecord) {
+  try {
+    await ElMessageBox.confirm(`确认删除该生成记录（ID: ${row.id}）吗？删除后不可恢复。`, '提示', {
+      type: 'warning'
+    })
+    await WordReportApi.deleteRecord(row.id)
+    ElMessage.success('已删除')
+    await loadRecords()
+  } catch (e: any) {
+    if (e !== 'cancel' && e?.message !== 'cancel') ElMessage.error('删除失败')
+  }
+}
+
+watch(pageMode, (mode) => {
+  if (mode === 'records') loadRecords()
+})
 
 onMounted(() => {
   loadOptions()

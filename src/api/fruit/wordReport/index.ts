@@ -163,5 +163,43 @@ export const WordReportApi = {
   },
   generateQuotation: async (data: QuotationReq) => {
     return await request.download({ url: '/fruit/word-report/quotation/generate', data, method: 'POST' })
+  },
+  getRecordPage: async (params: WordReportRecordPageReq) => {
+    return await request.get<{ list: WordReportRecord[]; total: number }>({
+      url: '/fruit/word-report/record/page',
+      params
+    })
+  },
+  getRecord: async (id: number) => {
+    return await request.get<WordReportRecord>({ url: '/fruit/word-report/record/get', params: { id } })
+  },
+  deleteRecord: async (id: number) => {
+    return await request.delete({ url: '/fruit/word-report/record/delete', params: { id } })
+  },
+  downloadFromRecord: async (id: number) => {
+    return await request.download({ url: '/fruit/word-report/record/download', params: { id }, method: 'POST' })
   }
+}
+
+export interface WordReportRecord {
+  id: number
+  reportType: string
+  bizNo?: string
+  title?: string
+  customerId?: number
+  customerName?: string
+  paramsJson?: string
+  dataJson?: string
+  creator?: string
+  createTime?: string
+}
+
+export interface WordReportRecordPageReq {
+  pageNo: number
+  pageSize: number
+  reportType?: string
+  bizNo?: string
+  keyword?: string
+  createTimeStart?: string
+  createTimeEnd?: string
 }
