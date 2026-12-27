@@ -72,8 +72,6 @@
         <QrCodeForm class="w-full" />
         <!-- 注册 -->
         <RegisterForm class="w-full" />
-        <!-- 三方登录 -->
-        <SSOLoginVue class="w-full" />
         <!-- 忘记密码 -->
         <ForgetPasswordForm class="w-full" />
       </div>
@@ -93,7 +91,6 @@ import {
   MobileForm,
   QrCodeForm,
   RegisterForm,
-  SSOLoginVue,
   ForgetPasswordForm
 } from './components'
 import { LoginStateEnum, useLoginState } from './components/useLogin'
