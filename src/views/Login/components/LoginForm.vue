@@ -17,13 +17,19 @@
       </el-col>
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="loginData.tenantEnable === 'true'" prop="tenantName">
-          <el-input
+          <el-select
             v-model="loginData.loginForm.tenantName"
             :placeholder="t('login.tenantNamePlaceholder')"
             :prefix-icon="iconHouse"
-            link
-            type="primary"
-          />
+            class="!w-full"
+          >
+            <el-option
+              v-for="item in tenantOptions"
+              :key="item.id"
+              :label="item.name"
+              :value="item.name"
+            />
+          </el-select>
         </el-form-item>
       </el-col>
       <el-col :span="24" class="px-10px">
@@ -150,6 +156,7 @@ import * as authUtil from '@/utils/auth'
 import { buildSocialRedirectUri } from '@/utils/social'
 import * as LoginApi from '@/api/login'
 import { LoginStateEnum, resolveLoginRedirect, useFormValid, useLoginState } from './useLogin'
+import { DEFAULT_TENANT_NAME, useTenantOptions } from './useTenantOptions'
 
 defineOptions({ name: 'LoginForm' })
 
@@ -158,6 +165,7 @@ const message = useMessage()
 const iconHouse = useIcon({ icon: 'ep:house' })
 const iconAvatar = useIcon({ icon: 'ep:avatar' })
 const iconLock = useIcon({ icon: 'ep:lock' })
+const { tenantOptions, loadTenantOptions, normalizeTenantName } = useTenantOptions()
 const formLogin = ref()
 const { validForm } = useFormValid(formLogin)
 const { setLoginState, getLoginState } = useLoginState()
@@ -179,7 +187,7 @@ const loginData = reactive({
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   loginForm: {
-    tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
+    tenantName: DEFAULT_TENANT_NAME,
     username: import.meta.env.VITE_APP_DEFAULT_LOGIN_USERNAME || '',
     password: import.meta.env.VITE_APP_DEFAULT_LOGIN_PASSWORD || '',
     captchaVerification: '',
@@ -231,7 +239,7 @@ const getLoginFormCache = () => {
       ...loginData.loginForm,
       username: loginForm.username ? loginForm.username : loginData.loginForm.username,
       rememberMe: loginForm.rememberMe,
-      tenantName: loginForm.tenantName ? loginForm.tenantName : loginData.loginForm.tenantName
+      tenantName: normalizeTenantName(loginForm.tenantName || loginData.loginForm.tenantName)
     }
   }
 }
@@ -240,7 +248,7 @@ const getTenantByWebsite = async () => {
   if (loginData.tenantEnable === 'true') {
     const website = location.host
     const res = await LoginApi.getTenantByWebsite(website)
-    if (res) {
+    if (res && normalizeTenantName(res.name) === res.name) {
       loginData.loginForm.tenantName = res.name
       authUtil.setTenantId(res.id)
     }
@@ -349,7 +357,8 @@ watch(
     immediate: true
   }
 )
-onMounted(() => {
+onMounted(async () => {
+  await loadTenantOptions()
   getLoginFormCache()
   getTenantByWebsite()
 })

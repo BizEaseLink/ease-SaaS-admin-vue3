@@ -18,13 +18,14 @@
       </el-col>
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="loginData.tenantEnable === 'true'" prop="tenantName">
-          <el-input
+          <el-select
             v-model="loginData.loginForm.tenantName"
             :placeholder="t('login.tenantNamePlaceholder')"
             :prefix-icon="iconHouse"
-            type="primary"
-            link
-          />
+            class="!w-full"
+          >
+            <el-option v-for="item in tenantOptions" :key="item.id" :label="item.name" :value="item.name" />
+          </el-select>
         </el-form-item>
       </el-col>
       <!-- 手机号 -->
@@ -94,6 +95,7 @@ import { setTenantId, setToken } from '@/utils/auth'
 import { getTenantIdByName, sendSmsCode, smsLogin } from '@/api/login'
 import LoginFormTitle from './LoginFormTitle.vue'
 import { LoginStateEnum, resolveLoginRedirect, useFormValid, useLoginState } from './useLogin'
+import { DEFAULT_TENANT_NAME, useTenantOptions } from './useTenantOptions'
 import { ElLoading } from 'element-plus'
 
 defineOptions({ name: 'MobileForm' })
@@ -115,6 +117,7 @@ const rules = {
   mobileNumber: [required],
   code: [required]
 }
+const { tenantOptions, loadTenantOptions, normalizeTenantName } = useTenantOptions()
 const loginData = reactive({
   codeImg: '',
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
@@ -124,7 +127,7 @@ const loginData = reactive({
   },
   loginForm: {
     uuid: '',
-    tenantName: '芋道源码',
+    tenantName: DEFAULT_TENANT_NAME,
     mobileNumber: '',
     code: ''
   }
@@ -203,6 +206,9 @@ const signIn = async () => {
       }, 400)
     })
 }
+onMounted(() => {
+  loadTenantOptions()
+})
 </script>
 
 <style lang="scss" scoped>

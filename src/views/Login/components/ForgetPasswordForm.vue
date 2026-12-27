@@ -18,13 +18,14 @@
       </el-col>
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="resetPasswordData.tenantEnable === 'true'" prop="tenantName">
-          <el-input
+          <el-select
             v-model="resetPasswordData.tenantName"
             :placeholder="t('login.tenantNamePlaceholder')"
             :prefix-icon="iconHouse"
-            type="primary"
-            link
-          />
+            class="!w-full"
+          >
+            <el-option v-for="item in tenantOptions" :key="item.id" :label="item.name" :value="item.name" />
+          </el-select>
         </el-form-item>
       </el-col>
       <!-- 手机号 -->
@@ -123,6 +124,7 @@ import { LoginStateEnum, useFormValid, useLoginState } from './useLogin'
 import { ElLoading } from 'element-plus'
 import * as authUtil from '@/utils/auth'
 import * as LoginApi from '@/api/login'
+import { DEFAULT_TENANT_NAME, useTenantOptions } from './useTenantOptions'
 defineOptions({ name: 'ForgetPasswordForm' })
 const verify = ref()
 
@@ -165,10 +167,11 @@ const rules = {
   code: [required]
 }
 
+const { tenantOptions, loadTenantOptions, normalizeTenantName } = useTenantOptions()
 const resetPasswordData = reactive({
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
-  tenantName: '',
+  tenantName: DEFAULT_TENANT_NAME,
   username: '',
   password: '',
   check_password: '',
@@ -177,7 +180,7 @@ const resetPasswordData = reactive({
 })
 
 const smsVO = reactive({
-  tenantName: '',
+  tenantName: DEFAULT_TENANT_NAME,
   mobile: '',
   captchaVerification: '',
   scene: 23
@@ -256,6 +259,9 @@ const resetPassword = async () => {
       }, 400)
     })
 }
+onMounted(() => {
+  loadTenantOptions()
+})
 </script>
 
 <style lang="scss" scoped>

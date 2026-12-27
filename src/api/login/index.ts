@@ -65,6 +65,11 @@ export const getTenantIdByName = (name: string) => {
   return request.get({ url: '/system/tenant/get-id-by-name?name=' + name })
 }
 
+// 获取启用的租户列表（登录页租户下拉）
+export const getSimpleTenantList = () => {
+  return request.get({ url: '/system/tenant/simple-list' })
+}
+
 // 使用租户域名，获得租户信息
 export const getTenantByWebsite = (website: string) => {
   return request.get({ url: '/system/tenant/get-by-website?website=' + website })

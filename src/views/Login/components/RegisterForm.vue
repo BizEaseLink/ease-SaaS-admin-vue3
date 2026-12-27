@@ -17,14 +17,14 @@
       </el-col>
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="registerData.tenantEnable === 'true'" prop="tenantName">
-          <el-input
+          <el-select
             v-model="registerData.registerForm.tenantName"
             :placeholder="t('login.tenantname')"
             :prefix-icon="iconHouse"
-            link
-            type="primary"
-            size="large"
-          />
+            class="!w-full"
+          >
+            <el-option v-for="item in tenantOptions" :key="item.id" :label="item.name" :value="item.name" />
+          </el-select>
         </el-form-item>
       </el-col>
       <el-col :span="24" class="px-10px">
@@ -100,6 +100,7 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { useIcon } from '@/hooks/web/useIcon'
 import * as authUtil from '@/utils/auth'
 import * as LoginApi from '@/api/login'
+import { DEFAULT_TENANT_NAME, useTenantOptions } from './useTenantOptions'
 import { LoginStateEnum, resolveLoginRedirect, useLoginState, useFormValid } from './useLogin'
 
 defineOptions({ name: 'RegisterForm' })
@@ -150,12 +151,13 @@ const registerRules = {
   ]
 }
 
+const { tenantOptions, loadTenantOptions, normalizeTenantName } = useTenantOptions()
 const registerData = reactive({
   isShowPassword: false,
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   registerForm: {
-    tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
+    tenantName: DEFAULT_TENANT_NAME,
     nickname: '',
     tenantId: 0,
     username: '',
@@ -251,7 +253,7 @@ const getTenantByWebsite = async () => {
     const website = location.host
     const res = await LoginApi.getTenantByWebsite(website)
     if (res) {
-      registerData.registerForm.tenantName = res.name
+      registerData.registerForm.tenantName = normalizeTenantName(res.name)
       authUtil.setTenantId(res.id)
     }
   }
@@ -266,8 +268,8 @@ watch(
     immediate: true
   }
 )
-onMounted(() => {
-  // getCookie()
+onMounted(async () => {
+  await loadTenantOptions()
   getTenantByWebsite()
 })
 </script>
