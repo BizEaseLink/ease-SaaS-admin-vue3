@@ -12,13 +12,14 @@ import {
   splitRoutePath
 } from '@/utils/routeParams'
 
-// AJ 报表的设计器、查看器、匿名分享页走 remaining.ts 的静态路由，它们内部的近百个组件不会作为菜单页面被解析；
-// 排除后不进入这张按路径查找页面的映射表，避免首屏入口随之变大
+// 按需扫描：仅收录水果加工业务与系统管理/基础设施所需的视图目录，
+// 其余底座自带模块（商城/CRM/ERP/MES/WMS/AI 等）菜单隐藏且不参与打包，显著减小产物体积。
+// 静态路由（remaining.ts）通过直接 import 加载，不受此映射表影响。
 const modules = import.meta.glob([
-  '../views/**/*.{vue,tsx}',
-  '!../views/report/ajreport/dashboard/{designer,viewer,components}/**',
-  '!../views/report/ajreport/excel/{designer,viewer,components}/**',
-  '!../views/report/ajreport/share/link/**'
+  '../views/fruit/**/*.{vue,tsx}',
+  '../views/system/**/*.{vue,tsx}',
+  '../views/infra/**/*.{vue,tsx}',
+  '../views/Error/**/*.{vue,tsx}'
 ])
 
 /**
