@@ -123,7 +123,7 @@
               <el-radio-button value="portrait">纵向</el-radio-button>
               <el-radio-button value="landscape">横向</el-radio-button>
             </el-radio-group>
-            <el-button size="small" @click="handlePrint">打印</el-button>
+            <el-button size="small" @click="handlePrint">打印 / PDF</el-button>
           </div>
         </div>
       </template>
@@ -261,7 +261,7 @@
               <el-radio-button value="portrait">纵向</el-radio-button>
               <el-radio-button value="landscape">横向</el-radio-button>
             </el-radio-group>
-            <el-button size="small" @click="handlePrint">打印</el-button>
+            <el-button size="small" @click="handlePrint">打印 / PDF</el-button>
           </div>
         </div>
       </template>
@@ -359,7 +359,7 @@
               <el-radio-button value="portrait">纵向</el-radio-button>
               <el-radio-button value="landscape">横向</el-radio-button>
             </el-radio-group>
-            <el-button size="small" @click="handlePrint">打印</el-button>
+            <el-button size="small" @click="handlePrint">打印 / PDF</el-button>
           </div>
         </div>
       </template>
@@ -504,7 +504,7 @@
               <el-radio-button value="portrait">纵向</el-radio-button>
               <el-radio-button value="landscape">横向</el-radio-button>
             </el-radio-group>
-            <el-button size="small" @click="handlePrint">打印</el-button>
+            <el-button size="small" @click="handlePrint">打印 / PDF</el-button>
           </div>
         </div>
       </template>
@@ -635,7 +635,8 @@ import {
   type QuotationItem,
   type QuotationProductOption,
   type QuotationReq,
-  type WordReportRecord
+  type WordReportRecord,
+  type WordReportRecordSubmitReq
 } from '@/api/fruit/wordReport'
 
 defineOptions({ name: 'FruitWordReport' })
@@ -1045,8 +1046,45 @@ function syncOrientationPageStyle() {
 }
 watch(printOrientation, syncOrientationPageStyle)
 
+/** 打印 / PDF 提交：按业务键幂等落一条数据快照，同一单据只记一次 */
+async function submitCurrentRecordOnce(): Promise<boolean> {
+  let payload: WordReportRecordSubmitReq
+  if (reportType.value === 'statement' && statementData.value) {
+    const d = statementData.value
+    const bizNo = `${d.customerName || statementReq.customerId}_${statementReq.startDate}~${statementReq.endDate}`
+    payload = {
+      reportType: 'STATEMENT', bizNo, title: '客户对账表',
+      customerId: statementReq.customerId, customerName: d.customerName,
+      paramsJson: JSON.stringify({ ...statementReq, sections: statementSections.value, summaryItems: statementSummaryItems.value }),
+      dataJson: JSON.stringify(d)
+    }
+  } else if (reportType.value === 'delivery' && deliveryData.value) {
+    const d = deliveryData.value
+    payload = {
+      reportType: 'DELIVERY', bizNo: d.deliveryNo || String(deliveryReq.deliveryId), title: '出货单',
+      customerName: d.customerName,
+      paramsJson: JSON.stringify(deliveryReq), dataJson: JSON.stringify(d)
+    }
+  } else if (reportType.value === 'quotation') {
+    payload = {
+      reportType: 'QUOTATION', bizNo: quotation.quotationNo || `QUOTATION_${quotation.quotationDate || today}`,
+      title: '报价单', customerId: quotation.customerId, customerName: quotation.customerName,
+      paramsJson: JSON.stringify(quotation), dataJson: JSON.stringify(quotation)
+    }
+  } else if (reportType.value === 'inspection') {
+    payload = {
+      reportType: 'INSPECTION', bizNo: formData.reportNo || `INSPECTION_${formData.reportDate || today}`,
+      title: '成品检验报告', customerName: formData.companyName,
+      paramsJson: JSON.stringify(formData), dataJson: JSON.stringify(formData)
+    }
+  } else {
+    throw new Error('无可提交的报告数据')
+  }
+  return await WordReportApi.submitRecord(payload)
+}
+
 /** 只打印当前报告预览卡片（新窗口渲染，避免把系统侧边栏/查询区一起打印或导出 PDF） */
-function handlePrint() {
+async function handlePrint() {
   const target = document.querySelector('.report-preview') as HTMLElement | null
   if (!target) {
     window.print()
@@ -1106,7 +1144,33 @@ ${styles}
 </html>`)
   printWin.document.close()
   printWin.focus()
-  setTimeout(() => printWin.print(), 600)
+  // 历史快照预览：已有记录，直接打印，不重复提交
+  if (previewRecordInfo.value) {
+    setTimeout(() => printWin.print(), 600)
+    printWin.onafterprint = () => printWin.close()
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      '确认生成正式单据并打印 / 另存为 PDF 吗？\n确认后将保留一份数据快照记录，同一单据只记录一次。',
+      '提交确认',
+      { type: 'info', confirmButtonText: '确认生成', cancelButtonText: '取消' }
+    )
+  } catch {
+    printWin.close()
+    return
+  }
+  try {
+    const created = await submitCurrentRecordOnce()
+    if (!created) {
+      ElMessage.info('该单据已有生成记录，本次沿用首次快照，不再重复记录')
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.message || '提交记录失败，已取消打印')
+    printWin.close()
+    return
+  }
+  printWin.print()
   printWin.onafterprint = () => printWin.close()
 }
 

@@ -173,6 +173,9 @@ export const WordReportApi = {
   getRecord: async (id: number) => {
     return await request.get<WordReportRecord>({ url: '/fruit/word-report/record/get', params: { id } })
   },
+  submitRecord: async (data: WordReportRecordSubmitReq) => {
+    return await request.post<boolean>({ url: '/fruit/word-report/record/submit', data })
+  },
   deleteRecord: async (id: number) => {
     return await request.delete({ url: '/fruit/word-report/record/delete', params: { id } })
   },
@@ -192,6 +195,16 @@ export interface WordReportRecord {
   dataJson?: string
   creator?: string
   createTime?: string
+}
+
+export interface WordReportRecordSubmitReq {
+  reportType: string
+  bizNo: string
+  title?: string
+  customerId?: number
+  customerName?: string
+  paramsJson?: string
+  dataJson?: string
 }
 
 export interface WordReportRecordPageReq {
