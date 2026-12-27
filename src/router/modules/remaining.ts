@@ -60,11 +60,11 @@ const remainingRouter: AppRouteRecordRaw[] = [
     children: [
       {
         path: 'index',
-        component: () => import('@/views/Home/Index.vue'),
+        component: () => import('@/views/fruit/dashboard/index.vue'),
         name: 'Index',
         meta: {
-          title: 'router.home',
-          icon: 'ep:home-filled',
+          title: '经营看板',
+          icon: 'mdi:view-dashboard-outline',
           noCache: false,
           affix: true
         }
