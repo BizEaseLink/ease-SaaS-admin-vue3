@@ -4,9 +4,8 @@ import { LayoutType } from '@/types/layout'
 import { ThemeTypes } from '@/types/theme'
 import { humpToUnderline, setCssVar } from '@/utils'
 import { colorIsDark, getCssColorVariable, hexToRGB, lighten, mix } from '@/utils/color'
-import { isHeaderNavLayout, normalizeLayout } from '@/utils/layout'
+import { isHeaderNavLayout } from '@/utils/layout'
 import { useCssVar } from '@vueuse/core'
-import { ElMessage } from 'element-plus'
 import { defineStore } from 'pinia'
 import { store } from '../index'
 
@@ -19,6 +18,49 @@ const { wsCache } = useCache()
 export type ThemePart = 'primary' | 'menu' | 'header'
 
 const THEME_PARTS: ThemePart[] = ['primary', 'menu', 'header']
+
+/**
+ * 固定布局与主题配置（湛江都赢）：写死不读缓存、不允许设置面板覆盖。
+ * 需调整时修改此处并重新构建。
+ */
+const FIXED_THEME: ThemeTypes = {
+  elColorPrimary: '#ff9800',
+  leftMenuBorderColor: '#eee',
+  leftMenuBgColor: '#fff',
+  leftMenuBgLightColor: '#fff',
+  leftMenuBgActiveColor: 'RGBA(255,152,0,0.1)',
+  leftMenuCollapseBgActiveColor: 'RGBA(255,152,0,0.1)',
+  leftMenuTextColor: '#333',
+  leftMenuTextActiveColor: 'var(--el-color-primary)',
+  logoTitleTextColor: '#172033',
+  logoBorderColor: '#eee',
+  topHeaderBgColor: '#fff',
+  topHeaderTextColor: 'inherit',
+  topHeaderHoverColor: '#f6f6f6',
+  topToolBorderColor: '#eee'
+}
+const FIXED_CONFIG = {
+  breadcrumb: true,
+  breadcrumbIcon: true,
+  hamburger: true,
+  screenfull: false,
+  size: true,
+  locale: false,
+  message: false,
+  im: false,
+  search: false,
+  tagsView: true,
+  tagsViewImmerse: true,
+  tagsViewIcon: true,
+  logo: false,
+  uniqueOpened: false,
+  fixedHeader: true,
+  footer: true,
+  greyMode: false,
+  layout: 'sidebar-nav' as LayoutType,
+  isDark: false,
+  currentSize: 'large' as ElementPlusSize
+}
 
 const THEME_PART_KEYS: Record<ThemePart, string[]> = {
   primary: ['elColorPrimary'],
@@ -147,65 +189,13 @@ export const useAppStore = defineStore('app', {
       mobile: false, // 是否是移动端
       title: import.meta.env.VITE_APP_TITLE, // 标题
       pageLoading: false, // 路由跳转loading
-
-      breadcrumb: true, // 面包屑
-      breadcrumbIcon: true, // 面包屑图标
       // 折叠菜单：刷新后恢复桌面端上次的折叠状态，只认布尔 true
       collapse: wsCache.get(CACHE_KEY.COLLAPSE) === true,
-      uniqueOpened: false, // 是否只保持一个子菜单的展开
-      hamburger: true, // 折叠图标
-      screenfull: true, // 全屏图标
-      search: true, // 搜索图标
-      size: true, // 尺寸图标
-      locale: true, // 多语言图标
-      message: true, // 消息图标
-      im: true, //IM即时通讯图标
-      tagsView: true, // 标签页
-      tagsViewImmerse: false, // 标签页沉浸
-      tagsViewIcon: true, // 是否显示标签图标
-      logo: true, // logo
-      fixedHeader: true, // 固定toolheader
-      footer: true, // 显示页脚
-      greyMode: false, // 是否开始灰色模式，用于特殊悼念日
       fixedMenu: wsCache.get(CACHE_KEY.FIXED_MENU) || false, // 是否固定菜单
-
-      layout: normalizeLayout(wsCache.get(CACHE_KEY.LAYOUT)), // layout布局
-      isDark: wsCache.get(CACHE_KEY.IS_DARK) || false, // 是否是暗黑模式
-      currentSize: wsCache.get(CACHE_KEY.CURRENT_SIZE) || 'default', // 组件尺寸
-      // 已显式自定义的主题部分（见 resolveCustomThemeParts），只有显式设置主题时才会增加
-      customThemeParts: resolveCustomThemeParts(),
-      // 已保存的主题缓存原样使用；仅无缓存时采用默认主题对象（仅作展示与拷贝，未自定义的部分不按它渲染）：
-      // 主色 #409eff + 浅色菜单（选中背景为主色 10%，Logo 标题 #172033）
-      theme: wsCache.get(CACHE_KEY.THEME) || {
-        // 主题色
-        elColorPrimary: '#409eff',
-        // 左侧菜单边框颜色
-        leftMenuBorderColor: '#eee',
-        // 左侧菜单背景颜色
-        leftMenuBgColor: '#fff',
-        // 左侧菜单浅色背景颜色
-        leftMenuBgLightColor: '#fff',
-        // 左侧菜单选中背景颜色
-        leftMenuBgActiveColor: 'RGBA(64,158,255,0.1)',
-        // 左侧菜单收起选中背景颜色
-        leftMenuCollapseBgActiveColor: 'RGBA(64,158,255,0.1)',
-        // 左侧菜单字体颜色
-        leftMenuTextColor: '#333',
-        // 左侧菜单选中字体颜色
-        leftMenuTextActiveColor: 'var(--el-color-primary)',
-        // logo字体颜色
-        logoTitleTextColor: '#172033',
-        // logo边框颜色
-        logoBorderColor: '#eee',
-        // 头部背景颜色
-        topHeaderBgColor: '#fff',
-        // 头部字体颜色（与 var.css 浅色默认一致）
-        topHeaderTextColor: '#526077',
-        // 头部悬停颜色
-        topHeaderHoverColor: '#f4f5fb',
-        // 头部边框颜色
-        topToolBorderColor: '#eee'
-      }
+      ...FIXED_CONFIG,
+      // 固定主题：全部部分按内联变量渲染，忽略旧缓存
+      customThemeParts: [...THEME_PARTS],
+      theme: { ...FIXED_THEME }
     }
   },
   getters: {
@@ -331,12 +321,8 @@ export const useAppStore = defineStore('app', {
         }
       })
     },
-    setBreadcrumb(breadcrumb: boolean) {
-      this.breadcrumb = breadcrumb
-    },
-    setBreadcrumbIcon(breadcrumbIcon: boolean) {
-      this.breadcrumbIcon = breadcrumbIcon
-    },
+    setBreadcrumb(_breadcrumb: boolean) { /* 固定配置，忽略修改 */ },
+    setBreadcrumbIcon(_breadcrumbIcon: boolean) { /* 固定配置 */ },
     setCollapse(collapse: boolean) {
       this.collapse = collapse
       // 移动端的自动收起、抽屉开合不写入缓存，避免回到桌面端刷新后沿用移动端状态
@@ -344,45 +330,19 @@ export const useAppStore = defineStore('app', {
         wsCache.set(CACHE_KEY.COLLAPSE, collapse)
       }
     },
-    setUniqueOpened(uniqueOpened: boolean) {
-      this.uniqueOpened = uniqueOpened
-    },
-    setHamburger(hamburger: boolean) {
-      this.hamburger = hamburger
-    },
-    setScreenfull(screenfull: boolean) {
-      this.screenfull = screenfull
-    },
-    setSize(size: boolean) {
-      this.size = size
-    },
-    setLocale(locale: boolean) {
-      this.locale = locale
-    },
-    setMessage(message: boolean) {
-      this.message = message
-    },
-    setIm(im: boolean) {
-      this.im = im
-    },
-    setTagsView(tagsView: boolean) {
-      this.tagsView = tagsView
-    },
-    setTagsViewImmerse(tagsViewImmerse: boolean) {
-      this.tagsViewImmerse = tagsViewImmerse
-    },
-    setTagsViewIcon(tagsViewIcon: boolean) {
-      this.tagsViewIcon = tagsViewIcon
-    },
-    setLogo(logo: boolean) {
-      this.logo = logo
-    },
-    setFixedHeader(fixedHeader: boolean) {
-      this.fixedHeader = fixedHeader
-    },
-    setGreyMode(greyMode: boolean) {
-      this.greyMode = greyMode
-    },
+    setUniqueOpened(_uniqueOpened: boolean) { /* 固定配置 */ },
+    setHamburger(_hamburger: boolean) { /* 固定配置 */ },
+    setScreenfull(_screenfull: boolean) { /* 固定配置 */ },
+    setSize(_size: boolean) { /* 固定配置 */ },
+    setLocale(_locale: boolean) { /* 固定配置 */ },
+    setMessage(_message: boolean) { /* 固定配置 */ },
+    setIm(_im: boolean) { /* 固定配置 */ },
+    setTagsView(_tagsView: boolean) { /* 固定配置 */ },
+    setTagsViewImmerse(_tagsViewImmerse: boolean) { /* 固定配置 */ },
+    setTagsViewIcon(_tagsViewIcon: boolean) { /* 固定配置 */ },
+    setLogo(_logo: boolean) { /* 固定配置 */ },
+    setFixedHeader(_fixedHeader: boolean) { /* 固定配置 */ },
+    setGreyMode(_greyMode: boolean) { /* 固定配置 */ },
     setFixedMenu(fixedMenu: boolean) {
       wsCache.set(CACHE_KEY.FIXED_MENU, fixedMenu)
       this.fixedMenu = fixedMenu
@@ -390,61 +350,27 @@ export const useAppStore = defineStore('app', {
     setPageLoading(pageLoading: boolean) {
       this.pageLoading = pageLoading
     },
-    setLayout(layout: LayoutType) {
-      const normalizedLayout = normalizeLayout(layout)
-      if (this.mobile && normalizedLayout !== 'sidebar-nav') {
-        ElMessage.warning('移动端模式下不支持切换其他布局')
-        return
-      }
-      this.layout = normalizedLayout
-      // 移动端强制的 sidebar-nav 只用于显示，不写入缓存，回到桌面端由 restoreLayout 恢复用户选择的布局
-      if (!this.mobile) {
-        wsCache.set(CACHE_KEY.LAYOUT, this.layout)
-      }
-      // 顶部导航布局的菜单跟随头部色显示：只重新渲染，不改已保存的主题
-      this.setCssVarTheme()
-    },
-    // 从移动端回到桌面端时，恢复缓存中用户选择的布局
-    restoreLayout() {
-      const layout = normalizeLayout(wsCache.get(CACHE_KEY.LAYOUT))
-      if (layout !== this.layout) {
-        this.layout = layout
-        this.setCssVarTheme()
-      }
-    },
+    setLayout(_layout: LayoutType) { /* 固定为 sidebar-nav */ },
+    restoreLayout() { /* 固定为 sidebar-nav */ },
     setTitle(title: string) {
       this.title = title
     },
-    setIsDark(isDark: boolean) {
-      this.isDark = isDark
-      if (this.isDark) {
-        document.documentElement.classList.add('dark')
-        document.documentElement.classList.remove('light')
-      } else {
-        document.documentElement.classList.add('light')
-        document.documentElement.classList.remove('dark')
-      }
-      wsCache.set(CACHE_KEY.IS_DARK, this.isDark)
+    setIsDark(_isDark: boolean) {
+      // 固定浅色模式，忽略缓存与系统偏好
+      this.isDark = false
+      document.documentElement.classList.add('light')
+      document.documentElement.classList.remove('dark')
       this.setPrimaryLight()
     },
-    setCurrentSize(currentSize: ElementPlusSize) {
-      this.currentSize = currentSize
-      wsCache.set(CACHE_KEY.CURRENT_SIZE, this.currentSize)
-    },
+    setCurrentSize(_currentSize: ElementPlusSize) { /* 固定为 large */ },
     setMobile(mobile: boolean) {
       this.mobile = mobile
     },
     // 显式设置主题（设置抽屉选色或外部直接调用）：合并并持久化，传入键所属部分记为已自定义，随后渲染
-    setTheme(theme: ThemeTypes) {
-      this.theme = Object.assign(this.theme, theme)
-      Object.keys(theme).forEach((key) => {
-        const part = getThemePart(key)
-        if (part && !this.customThemeParts.includes(part)) {
-          this.customThemeParts.push(part)
-        }
-      })
-      wsCache.set(CACHE_KEY.THEME, this.theme)
-      wsCache.set(CACHE_KEY.THEME_CUSTOM_PARTS, this.customThemeParts)
+    setTheme(_theme: ThemeTypes) {
+      // 固定主题，恢复为默认配置并重渲染
+      this.theme = { ...FIXED_THEME }
+      this.customThemeParts = [...THEME_PARTS]
       this.setCssVarTheme()
     },
     // 按已保存主题渲染 CSS 变量；加载、切换布局、明暗切换等自动路径只走这里，不写缓存、不改主题对象。
@@ -490,9 +416,7 @@ export const useAppStore = defineStore('app', {
     setMenuTheme(color: string) {
       this.setTheme(getMenuThemeByColor(color))
     },
-    setFooter(footer: boolean) {
-      this.footer = footer
-    }
+    setFooter(_footer: boolean) { /* 固定配置 */ }
   },
   persist: false
 })
