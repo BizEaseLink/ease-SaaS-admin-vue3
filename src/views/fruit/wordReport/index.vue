@@ -1083,18 +1083,8 @@ async function submitCurrentRecordOnce(): Promise<boolean> {
   return await WordReportApi.submitRecord(payload)
 }
 
-/** 只打印当前报告预览卡片（新窗口渲染，避免把系统侧边栏/查询区一起打印或导出 PDF） */
-async function handlePrint() {
-  const target = document.querySelector('.report-preview') as HTMLElement | null
-  if (!target) {
-    window.print()
-    return
-  }
-  const printWin = window.open('', '_blank', 'width=1024,height=900')
-  if (!printWin) {
-    window.print()
-    return
-  }
+/** 渲染打印内容到已打开的打印窗口并调起打印 / 另存 PDF */
+function renderPrintWindow(printWin: Window, target: HTMLElement) {
   const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
     .filter((node) => node.id !== 'word-report-orientation-page')
     .map((node) => node.outerHTML)
@@ -1144,34 +1134,47 @@ ${styles}
 </html>`)
   printWin.document.close()
   printWin.focus()
-  // 历史快照预览：已有记录，直接打印，不重复提交
-  if (previewRecordInfo.value) {
-    setTimeout(() => printWin.print(), 600)
-    printWin.onafterprint = () => printWin.close()
-    return
-  }
-  try {
-    await ElMessageBox.confirm(
-      '确认生成正式单据并打印 / 另存为 PDF 吗？\n确认后将保留一份数据快照记录，同一单据只记录一次。',
-      '提交确认',
-      { type: 'info', confirmButtonText: '确认生成', cancelButtonText: '取消' }
-    )
-  } catch {
-    printWin.close()
-    return
-  }
-  try {
-    const created = await submitCurrentRecordOnce()
-    if (!created) {
-      ElMessage.info('该单据已有生成记录，本次沿用首次快照，不再重复记录')
-    }
-  } catch (e: any) {
-    ElMessage.error(e?.message || '提交记录失败，已取消打印')
-    printWin.close()
-    return
-  }
-  printWin.print()
   printWin.onafterprint = () => printWin.close()
+  setTimeout(() => printWin.print(), 300)
+}
+
+/** 严格串行：先确认提交 → 再打开打印/PDF 窗口；历史快照预览直接打印 */
+function handlePrint() {
+  const target = document.querySelector('.report-preview') as HTMLElement | null
+  if (!target) {
+    window.print()
+    return
+  }
+  if (previewRecordInfo.value) {
+    const printWin = window.open('', '_blank', 'width=1024,height=900')
+    if (!printWin) {
+      ElMessage.warning('请允许浏览器弹出打印窗口')
+      return
+    }
+    renderPrintWindow(printWin, target)
+    return
+  }
+  ElMessageBox.confirm(
+    '确认生成正式单据并打印 / 另存为 PDF 吗？\n确认后将保留一份数据快照记录，同一单据只记录一次。',
+    '提交确认',
+    { type: 'info', confirmButtonText: '确认生成', cancelButtonText: '取消' }
+  ).then(() => {
+    // 确认按钮点击的同步用户手势内打开窗口，避免被浏览器拦截
+    const printWin = window.open('', '_blank', 'width=1024,height=900')
+    if (!printWin) {
+      ElMessage.warning('请允许浏览器弹出打印窗口')
+      return
+    }
+    submitCurrentRecordOnce().then((created) => {
+      if (!created) {
+        ElMessage.info('该单据已有生成记录，本次沿用首次快照，不再重复记录')
+      }
+      renderPrintWindow(printWin, target)
+    }).catch((e: any) => {
+      ElMessage.error(e?.message || '提交记录失败，已取消打印')
+      printWin.close()
+    })
+  }).catch(() => {})
 }
 
 // ========== 生成记录（数据结构快照，可预览 / 重新下载 / 删除） ==========
