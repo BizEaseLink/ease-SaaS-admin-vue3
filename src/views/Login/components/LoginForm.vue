@@ -15,6 +15,11 @@
           <LoginFormTitle class="w-full" />
         </el-form-item>
       </el-col>
+      <el-col :span="24" class="px-10px -mt-8px">
+        <div class="device-badge">
+          {{ isMobile ? '手机作业端 · 仓管 / 生产' : '电脑管理端 · 老板 / 管理员' }}
+        </div>
+      </el-col>
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="loginData.tenantEnable === 'true'" prop="tenantName">
           <el-select
@@ -120,6 +125,7 @@ import LoginFormTitle from './LoginFormTitle.vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
 import { useIcon } from '@/hooks/web/useIcon'
+import { useAppStore } from '@/store/modules/app'
 
 import * as authUtil from '@/utils/auth'
 import * as LoginApi from '@/api/login'
@@ -133,6 +139,8 @@ const iconHouse = useIcon({ icon: 'ep:house' })
 const iconAvatar = useIcon({ icon: 'ep:avatar' })
 const iconLock = useIcon({ icon: 'ep:lock' })
 const { tenantOptions, loadTenantOptions, normalizeTenantName } = useTenantOptions()
+const appStore = useAppStore()
+const isMobile = computed(() => appStore.getMobile)
 const formLogin = ref()
 const { validForm } = useFormValid(formLogin)
 const { setLoginState, getLoginState } = useLoginState()
@@ -155,8 +163,12 @@ const loginData = reactive({
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   loginForm: {
     tenantName: DEFAULT_TENANT_NAME,
-    username: import.meta.env.VITE_APP_DEFAULT_LOGIN_USERNAME || '',
-    password: import.meta.env.VITE_APP_DEFAULT_LOGIN_PASSWORD || '',
+    username: appStore.getMobile
+      ? 'fruitwarehouse'
+      : import.meta.env.VITE_APP_DEFAULT_LOGIN_USERNAME || 'admin',
+    password: appStore.getMobile
+      ? 'Dy000000'
+      : import.meta.env.VITE_APP_DEFAULT_LOGIN_PASSWORD || 'Dy721016',
     captchaVerification: '',
     rememberMe: true // 默认记录我。如果不需要，可手动修改
   }
@@ -198,7 +210,9 @@ const getLoginFormCache = () => {
   if (loginForm) {
     loginData.loginForm = {
       ...loginData.loginForm,
-      username: loginForm.username ? loginForm.username : loginData.loginForm.username,
+      username: isMobile.value
+        ? loginData.loginForm.username
+        : loginForm.username || loginData.loginForm.username,
       rememberMe: loginForm.rememberMe,
       tenantName: normalizeTenantName(loginForm.tenantName || loginData.loginForm.tenantName)
     }
@@ -291,6 +305,15 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
+.device-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+}
+
 :deep(.anticon) {
   &:hover {
     color: var(--el-color-primary) !important;

@@ -23,6 +23,17 @@ const setDefaultTheme = () => {
   appStore.setIsDark(isDarkTheme)
 }
 setDefaultTheme()
+
+// 自动识别设备：手机/平板进入移动端作业布局，电脑进入完整侧边栏管理布局
+const syncDevice = () => {
+  const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+    navigator.userAgent
+  )
+  appStore.setMobile(mobileUA || window.innerWidth < 768)
+}
+syncDevice()
+onMounted(() => window.addEventListener('resize', syncDevice))
+onBeforeUnmount(() => window.removeEventListener('resize', syncDevice))
 </script>
 <template>
   <ConfigGlobal :size="currentSize">

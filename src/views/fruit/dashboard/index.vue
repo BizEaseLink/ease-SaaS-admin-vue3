@@ -3,9 +3,9 @@
     <!-- 顶部工具栏：日/月/年 + 时间选择器 + 数据更新时间 -->
     <div class="mb-16px flex flex-wrap items-center justify-between gap-16px rounded-[8px] border border-[var(--el-border-color-light)] border-solid bg-[var(--el-bg-color)] p-16px">
       <div>
-        <div class="text-20px font-600 leading-28px text-[var(--el-text-color-primary)]">经营总览</div>
+        <div class="text-20px font-600 leading-28px text-[var(--el-text-color-primary)]">{{ scopeTitle }}</div>
         <div class="text-13px text-[var(--el-text-color-secondary)]">
-          统计维度：{{ dimLabel }} ｜ {{ dimStatDesc }}
+          统计维度：{{ dimLabel }} ｜ {{ dimStatDesc }} ｜ {{ scopeDesc }}
         </div>
       </div>
       <div class="flex items-center gap-8px">
@@ -34,8 +34,8 @@
     </div>
 
     <div v-loading="loading">
-      <!-- 6 张核心指标卡（3×2） -->
-      <el-row :gutter="16" class="mb-15px">
+      <!-- 6 张核心指标卡（3×2，仅老板/管理员） -->
+      <el-row v-if="dashboardScope === 'all'" :gutter="16" class="mb-15px">
         <el-col v-for="card in coreCards" :key="card.key" :xs="12" :sm="8">
           <el-card shadow="hover" class="core-card" @click="handleDrill(card.key)">
             <div class="metric-card-label">
@@ -51,8 +51,30 @@
         </el-col>
       </el-row>
 
-      <!-- 销售区：左8 趋势 + 右4 待交付摘要 -->
-      <el-row :gutter="16" class="mb-15px">
+      <!-- 仓管专属指标卡（仅仓库数据） -->
+      <el-row v-else-if="dashboardScope === 'warehouse'" :gutter="16" class="mb-15px">
+        <el-col v-for="card in warehouseCards" :key="card.key" :xs="12" :sm="6">
+          <el-card shadow="hover" class="core-card">
+            <div class="metric-card-label">{{ card.label }}</div>
+            <div class="metric-card-value">{{ card.value }}</div>
+            <div class="metric-card-sub">{{ card.sub }}</div>
+          </el-card>
+        </el-col>
+      </el-row>
+
+      <!-- 生产专属指标卡（仅生产数据） -->
+      <el-row v-else-if="dashboardScope === 'production'" :gutter="16" class="mb-15px">
+        <el-col v-for="card in productionCards" :key="card.key" :xs="12" :sm="6">
+          <el-card shadow="hover" class="core-card">
+            <div class="metric-card-label">{{ card.label }}</div>
+            <div class="metric-card-value" :class="{ 'is-pending': card.pending }">{{ card.value }}</div>
+            <div class="metric-card-sub">{{ card.sub }}</div>
+          </el-card>
+        </el-col>
+      </el-row>
+
+      <!-- 销售区：仅老板/管理员 -->
+      <el-row v-if="dashboardScope === 'all'" :gutter="16" class="mb-15px">
         <el-col :xs="24" :lg="16">
           <el-card shadow="never" class="chart-card">
             <template #header>
@@ -87,8 +109,8 @@
         </el-col>
       </el-row>
 
-      <!-- 生产区：左8 趋势 + 右4 差额/产出率/批次摘要 -->
-      <el-row :gutter="16" class="mb-15px">
+      <!-- 生产区：老板/管理员 + 生产 -->
+      <el-row v-if="dashboardScope === 'all' || dashboardScope === 'production'" :gutter="16" class="mb-15px">
         <el-col :xs="24" :lg="16">
           <el-card shadow="never" class="chart-card">
             <template #header>
@@ -114,9 +136,9 @@
         </el-col>
       </el-row>
 
-      <!-- 采购与库存区：左 采购趋势 + 右 库存结构环形图 -->
+      <!-- 采购与库存区：采购趋势仅老板/管理员；库存结构老板/管理员 + 仓管 -->
       <el-row :gutter="16" class="mb-15px">
-        <el-col :xs="24" :lg="12">
+        <el-col v-if="dashboardScope === 'all'" :xs="24" :lg="12">
           <el-card shadow="never" class="chart-card">
             <template #header>
               <div class="flex items-center justify-between">
@@ -127,7 +149,7 @@
             <Echart :options="purchaseTrendOption" :height="300" />
           </el-card>
         </el-col>
-        <el-col :xs="24" :lg="12">
+        <el-col :xs="24" :lg="dashboardScope === 'warehouse' ? 24 : 12">
           <el-card shadow="never" class="chart-card">
             <template #header><span class="font-600">库存结构</span></template>
             <Echart :options="inventoryChartOption" :height="300" />
@@ -135,8 +157,8 @@
         </el-col>
       </el-row>
 
-      <!-- 财务与利润区：左 收款/应收趋势 + 右 净收入/成本/毛利构成 -->
-      <el-row :gutter="16" class="mb-15px">
+      <!-- 财务与利润区：仅老板/管理员 -->
+      <el-row v-if="dashboardScope === 'all'" :gutter="16" class="mb-15px">
         <el-col :xs="24" :lg="12">
           <el-card shadow="never" class="chart-card">
             <template #header>
@@ -159,7 +181,7 @@
       <!-- 经营预警区：全宽 -->
       <el-card shadow="never">
         <template #header><span class="font-600">经营预警</span></template>
-        <div v-if="data && data.pendingBatchCount > 0" class="mb-15px">
+        <div v-if="(dashboardScope === 'all' || dashboardScope === 'production') && data && data.pendingBatchCount > 0" class="mb-15px">
           <div class="warn-title">
             <Icon icon="ep:warning" /> 待核算批次
             <el-tag type="warning" size="small">{{ data.pendingBatchCount }} 个</el-tag>
@@ -168,7 +190,7 @@
             原因：<span v-for="(reason, idx) in (data.pendingReasons ?? [])" :key="idx" class="pending-reason">· {{ reason }}</span>
           </div>
         </div>
-        <div v-if="data && data.lowStock && data.lowStock.length" class="mb-15px">
+        <div v-if="(dashboardScope === 'all' || dashboardScope === 'warehouse') && data && data.lowStock && data.lowStock.length" class="mb-15px">
           <div class="warn-title">
             <Icon icon="ep:warning" /> 低库存预警
             <el-tag type="danger" size="small">{{ data.lowStock.length }} 项</el-tag>
@@ -182,7 +204,7 @@
             </div>
           </div>
         </div>
-        <div class="warn-grid">
+        <div v-if="dashboardScope === 'all'" class="warn-grid">
           <div v-for="w in warnPlaceholders" :key="w.key" class="warn-item">
             <div class="warn-label"><Icon :icon="w.icon" /> {{ w.label }}</div>
             <div class="text-13px text-[var(--el-text-color-placeholder)]">待后端端点就绪</div>
@@ -217,6 +239,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useUserStore } from '@/store/modules/user'
 import type { EChartsOption } from 'echarts'
 import { DashboardApi, type StatDimension, type DashboardOverview, type DashboardDrillResult, type StatTrendMetric, type DashboardTrendBucket, type DashboardRankType, type DashboardRankItem } from '@/api/fruit/dashboard'
 import { formatAmount } from '@/utils/formatTime'
@@ -228,9 +251,31 @@ import Echart from '@/components/Echart/src/Echart.vue'
 defineOptions({ name: 'CockpitOverview' })
 
 const message = useMessage()
+const userStore = useUserStore()
+
+/** 首页视图按角色区分：老板/管理员看全部，仓管只看仓库，生产只看生产 */
+type DashboardScope = 'all' | 'warehouse' | 'production'
+const dashboardScope = computed<DashboardScope>(() => {
+  const roles = userStore.getRoles || []
+  if (roles.some((r) => ['super_admin', 'fruit_boss', 'fruit_admin'].includes(r))) return 'all'
+  if (roles.includes('fruit_warehouse')) return 'warehouse'
+  if (roles.includes('fruit_production')) return 'production'
+  return 'all'
+})
+const scopeTitle = computed(() => ({
+  all: '经营总览',
+  warehouse: '仓库总览',
+  production: '生产总览'
+}[dashboardScope.value]))
+const scopeDesc = computed(() => ({
+  all: '全部经营数据',
+  warehouse: '仅仓库库存与预警',
+  production: '仅生产投入与批次'
+}[dashboardScope.value]))
+const defaultDimension = (): StatDimension | 'year' => (dashboardScope.value === 'all' ? 'year' : 'month')
 
 const loading = ref(false)
-const dimension = ref<StatDimension | 'year'>('year')
+const dimension = ref<StatDimension | 'year'>(defaultDimension())
 /** 按维度生成默认时间值（value-format=YYYY-MM-DD，month/year 模式填首日以兼容选择器显示） */
 const defaultDateFor = (dim: StatDimension | 'year'): string => {
   const d = new Date()
@@ -304,8 +349,14 @@ const loadRank = async () => {
 
 const loadAll = () => {
   loadOverview()
-  loadTrend()
-  loadRank()
+  if (dashboardScope.value === 'all') {
+    loadTrend()
+    loadRank()
+  } else {
+    purchaseTrend.value = []
+    receiptTrend.value = []
+    rankList.value = []
+  }
 }
 
 const onDimensionChange = () => {
@@ -318,8 +369,8 @@ const onDimensionChange = () => {
 
 // 刷新：重置回默认维度与时间，再重新加载
 const handleRefresh = () => {
-  dimension.value = 'year'
-  statDate.value = defaultDateFor('year')
+  dimension.value = defaultDimension()
+  statDate.value = defaultDateFor(dimension.value)
   userTouched.value = false
   loadAll()
 }
@@ -403,6 +454,58 @@ const coreCards = computed<CoreCard[]>(() => {
       pending: true,
       sub: '待后端待交付统计就绪',
     },
+  ]
+})
+
+// 仓管视角指标卡（库存 SKU / 库存重量 / 低库存项 / 缺口）
+const warehouseCards = computed(() => {
+  const d = data.value
+  const inv = d?.inventory || []
+  const low = d?.lowStock || []
+  const totalStock = inv.reduce((sum, item) => sum + Number(item.stockWeight || 0), 0)
+  const totalShortage = low.reduce((sum, item) => sum + Number(item.shortage || 0), 0)
+  return [
+    { key: 'sku', label: '库存 SKU 数', value: String(inv.length), sub: '在库产品种类' },
+    { key: 'stock', label: '库存总重量', value: `${totalStock.toFixed(2)} kg`, sub: '全部成品在库重量' },
+    { key: 'low', label: '低库存项数', value: String(low.length), sub: '触发安全库存阈值' },
+    { key: 'shortage', label: '补货缺口', value: `${totalShortage.toFixed(2)} kg`, sub: '需及时补货' }
+  ]
+})
+
+// 生产视角指标卡（原料投入 / 生产投入 / 待核算批次）
+const productionCards = computed(() => {
+  const d = data.value
+  const m = d && (dimension.value === 'month' ? d.month : d.day)
+  const input = m?.productionInputWeight
+  return [
+    {
+      key: 'input',
+      label: '生产投入重量',
+      value: input !== null && input !== undefined ? `${formatAmount(input)} kg` : '待核算',
+      pending: input === null || input === undefined,
+      sub: dimStatDesc.value
+    },
+    {
+      key: 'purchase',
+      label: '原料采购重量',
+      value: m?.purchaseWeight !== null && m?.purchaseWeight !== undefined ? `${formatAmount(m!.purchaseWeight!)} kg` : '待核算',
+      pending: m?.purchaseWeight === null || m?.purchaseWeight === undefined,
+      sub: dimStatDesc.value
+    },
+    {
+      key: 'pendingBatch',
+      label: '待核算批次数',
+      value: d ? `${d.pendingBatchCount} 个` : '待核算',
+      pending: !d,
+      sub: '成本未完整核算的批次'
+    },
+    {
+      key: 'dimension',
+      label: '统计维度',
+      value: dimLabel.value,
+      pending: false,
+      sub: '可切换日/月查看'
+    }
   ]
 })
 
