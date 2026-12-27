@@ -15,11 +15,6 @@
           <LoginFormTitle class="w-full" />
         </el-form-item>
       </el-col>
-      <el-col :span="24" class="px-10px -mt-8px">
-        <div class="device-badge">
-          {{ isMobile ? '手机作业端 · 仓管 / 生产' : '电脑管理端 · 老板 / 管理员' }}
-        </div>
-      </el-col>
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="loginData.tenantEnable === 'true'" prop="tenantName">
           <el-select
@@ -95,27 +90,6 @@
         mode="pop"
         @success="handleLogin"
       />
-      <el-col :span="24" class="px-10px">
-        <el-form-item>
-          <el-row :gutter="5" justify="space-between" style="width: 100%">
-            <el-col :span="8">
-              <el-button class="w-full" @click="setLoginState(LoginStateEnum.MOBILE)">
-                {{ t('login.btnMobile') }}
-              </el-button>
-            </el-col>
-            <el-col :span="8">
-              <el-button class="w-full" @click="handleQrcodeLogin">
-                {{ t('login.btnQRCode') }}
-              </el-button>
-            </el-col>
-            <el-col :span="8">
-              <el-button class="w-full" @click="setLoginState(LoginStateEnum.REGISTER)">
-                {{ t('login.btnRegister') }}
-              </el-button>
-            </el-col>
-          </el-row>
-        </el-form-item>
-      </el-col>
     </el-row>
   </el-form>
 </template>
@@ -125,7 +99,6 @@ import LoginFormTitle from './LoginFormTitle.vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
 import { useIcon } from '@/hooks/web/useIcon'
-import { useAppStore } from '@/store/modules/app'
 
 import * as authUtil from '@/utils/auth'
 import * as LoginApi from '@/api/login'
@@ -139,8 +112,6 @@ const iconHouse = useIcon({ icon: 'ep:house' })
 const iconAvatar = useIcon({ icon: 'ep:avatar' })
 const iconLock = useIcon({ icon: 'ep:lock' })
 const { tenantOptions, loadTenantOptions, normalizeTenantName } = useTenantOptions()
-const appStore = useAppStore()
-const isMobile = computed(() => appStore.getMobile)
 const formLogin = ref()
 const { validForm } = useFormValid(formLogin)
 const { setLoginState, getLoginState } = useLoginState()
@@ -163,12 +134,8 @@ const loginData = reactive({
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   loginForm: {
     tenantName: DEFAULT_TENANT_NAME,
-    username: appStore.getMobile
-      ? 'fruitwarehouse'
-      : import.meta.env.VITE_APP_DEFAULT_LOGIN_USERNAME || 'admin',
-    password: appStore.getMobile
-      ? 'Dy000000'
-      : import.meta.env.VITE_APP_DEFAULT_LOGIN_PASSWORD || 'Dy721016',
+    username: import.meta.env.VITE_APP_DEFAULT_LOGIN_USERNAME || 'admin',
+    password: import.meta.env.VITE_APP_DEFAULT_LOGIN_PASSWORD || 'Dy721016',
     captchaVerification: '',
     rememberMe: true // 默认记录我。如果不需要，可手动修改
   }
@@ -199,20 +166,13 @@ const getTenantId = async () => {
     authUtil.setTenantId(res)
   }
 }
-// 扫码登录与账号登录一样，先确定租户。
-const handleQrcodeLogin = async () => {
-  await getTenantId()
-  setLoginState(LoginStateEnum.QR_CODE)
-}
 // 记住我
 const getLoginFormCache = () => {
   const loginForm = authUtil.getLoginForm()
   if (loginForm) {
     loginData.loginForm = {
       ...loginData.loginForm,
-      username: isMobile.value
-        ? loginData.loginForm.username
-        : loginForm.username || loginData.loginForm.username,
+      username: loginForm.username || loginData.loginForm.username,
       rememberMe: loginForm.rememberMe,
       tenantName: normalizeTenantName(loginForm.tenantName || loginData.loginForm.tenantName)
     }
@@ -305,14 +265,6 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
-.device-badge {
-  display: inline-block;
-  padding: 2px 10px;
-  font-size: 12px;
-  border-radius: 999px;
-  color: var(--el-color-primary);
-  background: var(--el-color-primary-light-9);
-}
 
 :deep(.anticon) {
   &:hover {

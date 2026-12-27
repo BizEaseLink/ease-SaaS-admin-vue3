@@ -35,7 +35,7 @@
 
     <div v-loading="loading">
       <!-- 6 张核心指标卡（3×2，仅老板/管理员） -->
-      <el-row v-if="dashboardScope === 'all'" :gutter="16" class="mb-15px">
+      <el-row v-if="dashboardScope === 'all' || dashboardScope === 'sales'" :gutter="16" class="mb-15px">
         <el-col v-for="card in coreCards" :key="card.key" :xs="12" :sm="8">
           <el-card shadow="hover" class="core-card" @click="handleDrill(card.key)">
             <div class="metric-card-label">
@@ -43,7 +43,7 @@
               <Icon v-if="card.drillable" class="drill-icon" icon="ep:d-arrow-right" />
             </div>
             <div class="metric-card-value" :class="{ 'is-pending': card.pending }">
-              <template v-if="card.amount && !hasAmountPermission">—</template>
+              <template v-if="card.amount && !canShowAmount(card)">—</template>
               <template v-else>{{ card.display }}</template>
             </div>
             <div class="metric-card-sub">{{ card.sub }}</div>
@@ -74,7 +74,7 @@
       </el-row>
 
       <!-- 销售区：仅老板/管理员 -->
-      <el-row v-if="dashboardScope === 'all'" :gutter="16" class="mb-15px">
+      <el-row v-if="dashboardScope === 'all' || dashboardScope === 'sales'" :gutter="16" class="mb-15px">
         <el-col :xs="24" :lg="16">
           <el-card shadow="never" class="chart-card">
             <template #header>
@@ -101,7 +101,7 @@
             <div v-if="rankList.length" class="summary-list">
               <div v-for="item in rankList" :key="item.rank" class="summary-item">
                 <span class="summary-label">{{ item.rank }}. {{ item.targetName }}</span>
-                <span class="summary-value">{{ hasAmountPermission ? formatAmount(item.amount) : '—' }}</span>
+                <span class="summary-value">{{ canShowAmount() ? formatAmount(item.amount) : '—' }}</span>
               </div>
             </div>
             <el-empty v-else description="暂无排名数据" :image-size="80" />
@@ -157,9 +157,9 @@
         </el-col>
       </el-row>
 
-      <!-- 财务与利润区：仅老板/管理员 -->
-      <el-row v-if="dashboardScope === 'all'" :gutter="16" class="mb-15px">
-        <el-col :xs="24" :lg="12">
+      <!-- 收款与应收趋势：老板/管理员 + 销售；毛利构成仅老板/管理员 -->
+      <el-row v-if="dashboardScope === 'all' || dashboardScope === 'sales'" :gutter="16" class="mb-15px">
+        <el-col :xs="24" :lg="dashboardScope === 'sales' ? 24 : 12">
           <el-card shadow="never" class="chart-card">
             <template #header>
               <div class="flex items-center justify-between">
@@ -170,7 +170,7 @@
             <Echart :options="receiptTrendOption" :height="300" />
           </el-card>
         </el-col>
-        <el-col :xs="24" :lg="12">
+        <el-col v-if="dashboardScope === 'all'" :xs="24" :lg="12">
           <el-card shadow="never" class="chart-card">
             <template #header><span class="font-600">净收入、成本与毛利构成</span></template>
             <Echart :options="marginChartOption" :height="300" />
@@ -254,23 +254,26 @@ const message = useMessage()
 const userStore = useUserStore()
 
 /** 首页视图按角色区分：老板/管理员看全部，仓管只看仓库，生产只看生产 */
-type DashboardScope = 'all' | 'warehouse' | 'production'
+type DashboardScope = 'all' | 'warehouse' | 'production' | 'sales'
 const dashboardScope = computed<DashboardScope>(() => {
   const roles = userStore.getRoles || []
   if (roles.some((r) => ['super_admin', 'fruit_boss', 'fruit_admin'].includes(r))) return 'all'
   if (roles.includes('fruit_warehouse')) return 'warehouse'
   if (roles.includes('fruit_production')) return 'production'
+  if (roles.includes('fruit_sales')) return 'sales'
   return 'all'
 })
 const scopeTitle = computed(() => ({
   all: '经营总览',
   warehouse: '仓库总览',
-  production: '生产总览'
+  production: '生产总览',
+  sales: '销售总览'
 }[dashboardScope.value]))
 const scopeDesc = computed(() => ({
   all: '全部经营数据',
   warehouse: '仅仓库库存与预警',
-  production: '仅生产投入与批次'
+  production: '仅生产投入与批次',
+  sales: '仅销售订单、发货与收款'
 }[dashboardScope.value]))
 const defaultDimension = (): StatDimension | 'year' => (dashboardScope.value === 'all' ? 'year' : 'month')
 
@@ -292,6 +295,11 @@ const data = ref<DashboardOverview | null>(null)
 
 // 金额权限分离（INV-17）
 const hasAmountPermission = computed(() => checkPermi(['fruit:cost:query-amount']))
+const hasSalesAmountPermission = computed(() =>
+  checkPermi(['fruit:sales-delivery:query-amount', 'fruit:accounts-receivable:query-amount'])
+)
+const canShowAmount = (card?: { key?: string; amount?: boolean }) =>
+  dashboardScope.value === 'sales' ? hasSalesAmountPermission.value : hasAmountPermission.value
 
 const dimLabel = computed(() => (dimension.value === 'day' ? '日' : dimension.value === 'month' ? '月' : '年'))
 const dimStatDesc = computed(() => (dimension.value === 'day' ? '当日发货/核销口径' : dimension.value === 'month' ? '本月发货/核销口径' : '全年发货/核销口径'))
@@ -349,7 +357,7 @@ const loadRank = async () => {
 
 const loadAll = () => {
   loadOverview()
-  if (dashboardScope.value === 'all') {
+  if (dashboardScope.value === 'all' || dashboardScope.value === 'sales') {
     loadTrend()
     loadRank()
   } else {
@@ -399,7 +407,7 @@ const coreCards = computed<CoreCard[]>(() => {
   const m = dimension.value === 'month' ? d.month : d.day
   const gm = d.grossMargin
   if (!m) return []
-  return [
+  const allCards: CoreCard[] = [
     {
       key: 'sales',
       label: '销售发货金额',
@@ -455,6 +463,9 @@ const coreCards = computed<CoreCard[]>(() => {
       sub: '待后端待交付统计就绪',
     },
   ]
+  return dashboardScope.value === 'sales'
+    ? allCards.filter((c) => ['sales', 'netSales', 'receipt', 'pendingDelivery'].includes(c.key))
+    : allCards
 })
 
 // 仓管视角指标卡（库存 SKU / 库存重量 / 低库存项 / 缺口）

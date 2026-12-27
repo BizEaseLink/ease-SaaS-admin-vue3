@@ -66,10 +66,6 @@
       <div class="form-card">
         <!-- 账号登录 -->
         <LoginForm class="w-full" />
-        <!-- 手机登录 -->
-        <MobileForm class="w-full" />
-        <!-- 二维码登录 -->
-        <QrCodeForm class="w-full" />
         <!-- 注册 -->
         <RegisterForm class="w-full" />
         <!-- 忘记密码 -->
@@ -88,8 +84,6 @@ import { LocaleDropdown } from '@/layout/components/LocaleDropdown'
 
 import {
   LoginForm,
-  MobileForm,
-  QrCodeForm,
   RegisterForm,
   ForgetPasswordForm
 } from './components'
