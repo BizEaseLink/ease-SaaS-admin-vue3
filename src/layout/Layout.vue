@@ -4,6 +4,7 @@ import { useAppStore } from '@/store/modules/app'
 import { Backtop } from '@/components/Backtop'
 import { Setting } from '@/layout/components/Setting'
 import { useRenderLayout } from './components/useRenderLayout'
+import MobileLayout from './MobileLayout.vue'
 import { useDesign } from '@/hooks/web/useDesign'
 import { getLayoutRenderMode } from '@/utils/layout'
 
@@ -49,7 +50,7 @@ export default defineComponent({
   setup() {
     const { t } = useI18n()
 
-    return () => (
+    return () => (mobile.value ? <MobileLayout /> : (
       <section
         class={[
           prefixCls,
@@ -77,7 +78,7 @@ export default defineComponent({
 
         {hideSetting ? undefined : <Setting></Setting>}
       </section>
-    )
+    ))
   }
 })
 </script>

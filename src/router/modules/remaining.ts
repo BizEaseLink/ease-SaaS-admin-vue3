@@ -249,6 +249,33 @@ const remainingRouter: AppRouteRecordRaw[] = [
         meta: { hidden: true, title: '单据打印预览' }
       }
     ]
+  },
+  {
+    // 手机端工作台（自动识别移动设备时套 MobileLayout，PC 端也可直接访问）
+    path: '/fruit/mobile',
+    component: Layout,
+    name: 'FruitMobileRoot',
+    meta: { hidden: true, noTagsView: true },
+    children: [
+      {
+        path: '/fruit/mobile-home',
+        component: () => import('@/views/fruit/mobile/mobileHome.vue'),
+        name: 'FruitMobileHome',
+        meta: { hidden: true, noTagsView: true, title: '工作台' }
+      },
+      {
+        path: '/fruit/mobile-biz',
+        component: () => import('@/views/fruit/mobile/mobileBiz.vue'),
+        name: 'FruitMobileBiz',
+        meta: { hidden: true, noTagsView: true, title: '业务中心' }
+      },
+      {
+        path: '/fruit/mobile-profile',
+        component: () => import('@/views/fruit/mobile/mobileProfile.vue'),
+        name: 'FruitMobileProfile',
+        meta: { hidden: true, noTagsView: true, title: '我的' }
+      }
+    ]
   }
 ]
 
