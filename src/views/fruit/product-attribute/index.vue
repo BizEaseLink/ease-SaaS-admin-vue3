@@ -243,7 +243,7 @@ const handleExport = async () => {
     // 发起导出
     exportLoading.value = true
     const data = await ProductAttributeApi.exportProductAttribute(queryParams)
-    download.excel(data, '产品属性定义.xls')
+    download.excel(data, '产品属性定义.xlsx')
   } catch {
   } finally {
     exportLoading.value = false

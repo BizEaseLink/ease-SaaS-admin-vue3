@@ -270,7 +270,7 @@ const handleExport = async () => {
     // 发起导出
     exportLoading.value = true
     const data = await WarehouseLocationApi.exportWarehouseLocation(queryParams)
-    download.excel(data, '库位/冰库分区.xls')
+    download.excel(data, '库位/冰库分区.xlsx')
   } catch {
   } finally {
     exportLoading.value = false

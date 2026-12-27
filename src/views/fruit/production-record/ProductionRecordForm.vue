@@ -20,7 +20,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="生产批次" prop="productionBatchId">
-        <el-select v-model="form.productionBatchId" placeholder="请选择生产批次" filterable class="!w-240px">
+        <el-select v-model="form.productionBatchId" placeholder="请选择生产批次" filterable class="!w-240px" @change="onBatchChange">
           <el-option v-for="b in batchOptions" :key="b.id" :label="b.batchNo" :value="b.id" />
         </el-select>
       </el-form-item>
@@ -126,6 +126,15 @@ const resetForm = () => {
   form.employeeId = undefined
   form.inputWeight = undefined
   form.remark = ''
+}
+
+// 选择批次后带出该批次的水果（默认带出，仍可改选其他品种）
+const onBatchChange = (batchId: number) => {
+  const batch = batchOptions.value.find((b) => b.id === batchId)
+  if (batch?.fruitTypeId != null) {
+    form.fruitTypeId = batch.fruitTypeId
+    formRef.value?.clearValidate('fruitTypeId')
+  }
 }
 
 const open = async (type: string, id?: number) => {

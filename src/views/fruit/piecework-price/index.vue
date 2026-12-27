@@ -280,7 +280,7 @@ const handleExport = async () => {
     // 发起导出
     exportLoading.value = true
     const data = await PieceworkPriceApi.exportPieceworkPrice(queryParams)
-    download.excel(data, '计件默认单价.xls')
+    download.excel(data, '计件默认单价.xlsx')
   } catch {
   } finally {
     exportLoading.value = false

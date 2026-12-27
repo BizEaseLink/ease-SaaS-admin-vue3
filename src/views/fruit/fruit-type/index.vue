@@ -243,7 +243,7 @@ const handleExport = async () => {
     // 发起导出
     exportLoading.value = true
     const data = await TypeApi.exportType(queryParams)
-    download.excel(data, '水果品种.xls')
+    download.excel(data, '水果品种.xlsx')
   } catch {
   } finally {
     exportLoading.value = false

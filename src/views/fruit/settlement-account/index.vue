@@ -254,7 +254,7 @@ const handleExport = async () => {
     // 发起导出
     exportLoading.value = true
     const data = await SettlementAccountApi.exportSettlementAccount(queryParams)
-    download.excel(data, '收付款结算账户.xls')
+    download.excel(data, '收付款结算账户.xlsx')
   } catch {
   } finally {
     exportLoading.value = false

@@ -99,7 +99,7 @@
             @click="handleCancel(scope.row)"
             v-hasPermi="['fruit:customer-receipt:cancel']"
           >
-            反确认
+            撤销确认
           </el-button>
         </template>
       </el-table-column>
@@ -119,6 +119,7 @@
 import { CustomerReceiptApi, CustomerReceipt } from '@/api/fruit/customer-receipt'
 import { CustomerApi, Customer } from '@/api/fruit/customer'
 import { dateFormatter, formatAmount } from '@/utils/formatTime'
+import CustomerReceiptForm from './CustomerReceiptForm.vue'
 
 defineOptions({ name: 'CustomerReceipt' })
 

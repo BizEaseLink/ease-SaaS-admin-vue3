@@ -18,6 +18,7 @@
           placeholder="请选择生产批次"
           filterable
           class="!w-240px"
+          @change="onBatchChange"
         >
           <el-option v-for="b in batchOptions" :key="b.id" :label="b.batchNo" :value="b.id" />
         </el-select>
@@ -321,6 +322,18 @@ const onWarehouseChange = () => {
 const onFruitTypeChange = (item: ReceiptItem) => {
   // 换品种后清空已选 SKU（SKU 依赖品种）
   item.productId = undefined
+}
+
+// 选择批次后，把该批次的水果带出到未选品种的明细行（默认带出，已选行保留用户选择）
+const onBatchChange = () => {
+  const batch = batchOptions.value.find((b) => b.id === form.productionBatchId)
+  if (batch?.fruitTypeId == null) return
+  form.items.forEach((item) => {
+    if (item.fruitTypeId == null) {
+      onFruitTypeChange(item)
+      item.fruitTypeId = batch.fruitTypeId
+    }
+  })
 }
 
 // 扣减比例（百分比，前端展示值）→ 扣减重量（到货重 × 比例/100）

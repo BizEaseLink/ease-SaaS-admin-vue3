@@ -243,7 +243,7 @@ const handleExport = async () => {
     // 发起导出
     exportLoading.value = true
     const data = await ProcessTypeApi.exportProcessType(queryParams)
-    download.excel(data, '工序字典.xls')
+    download.excel(data, '工序字典.xlsx')
   } catch {
   } finally {
     exportLoading.value = false

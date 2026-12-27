@@ -51,7 +51,7 @@
           <el-button v-if="scope.row.status === 'DRAFT'" link type="danger" @click="handleDelete(scope.row)" v-hasPermi="['fruit:sales-return:delete']">删除</el-button>
           <el-button v-if="scope.row.status === 'DRAFT'" link type="primary" @click="openForm('update', scope.row.id)" v-hasPermi="['fruit:sales-return:update']">编辑</el-button>
           <el-button v-if="scope.row.status === 'DRAFT'" link type="success" @click="handleConfirm(scope.row)" v-hasPermi="['fruit:sales-return:confirm']">确认</el-button>
-          <el-button v-if="scope.row.status === 'CONFIRMED'" link type="warning" @click="handleCancel(scope.row)" v-hasPermi="['fruit:sales-return:cancel']">反确认</el-button>
+          <el-button v-if="scope.row.status === 'CONFIRMED'" link type="warning" @click="handleCancel(scope.row)" v-hasPermi="['fruit:sales-return:cancel']">撤销确认</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -65,6 +65,7 @@
 import { SalesReturnApi, SalesReturn } from '@/api/fruit/sales-return'
 import { CustomerApi, Customer } from '@/api/fruit/customer'
 import { dateFormatter, formatAmount } from '@/utils/formatTime'
+import SalesReturnForm from './SalesReturnForm.vue'
 
 defineOptions({ name: 'SalesReturn' })
 

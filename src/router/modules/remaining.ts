@@ -130,6 +130,28 @@ const remainingRouter: AppRouteRecordRaw[] = [
     ]
   },
   {
+    path: '/fruit/label-designer',
+    component: Layout,
+    name: 'FruitLabelDesignerRoot',
+    meta: {
+      hidden: true
+    },
+    children: [
+      {
+        path: ':templateId?',
+        component: () => import('@/views/fruit/labelDesigner/index.vue'),
+        name: 'FruitLabelDesigner',
+        meta: {
+          title: '标签设计器',
+          noCache: true,
+          hidden: true,
+          canTo: true,
+          activeMenu: '/fruit/label-templates'
+        }
+      }
+    ]
+  },
+  {
     path: '/fms/auxiliary',
     component: Layout,
     name: 'FmsAuxiliaryRoot',

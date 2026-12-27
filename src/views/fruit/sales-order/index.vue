@@ -122,6 +122,7 @@
 import { SalesOrderApi, SalesOrder } from '@/api/fruit/sales-order'
 import { CustomerApi, Customer } from '@/api/fruit/customer'
 import { dateFormatter, formatAmount } from '@/utils/formatTime'
+import SalesOrderForm from './SalesOrderForm.vue'
 
 defineOptions({ name: 'SalesOrder' })
 

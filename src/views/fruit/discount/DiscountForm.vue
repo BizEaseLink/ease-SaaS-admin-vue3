@@ -86,6 +86,9 @@ const open = async (type: 'create' | 'update' | 'detail', id?: number) => {
   }
 }
 
+// 暴露 open 方法给父组件（index.vue 通过 ref 调用）
+defineExpose({ open })
+
 const emit = defineEmits(['success'])
 
 const handleSubmit = async () => {

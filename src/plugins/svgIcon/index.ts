@@ -5,10 +5,14 @@ import { collections, offline } from 'virtual:offline-icons'
 import epIcons from '@iconify/json/json/ep.json'
 import faIcons from '@iconify/json/json/fa.json'
 import faSolidIcons from '@iconify/json/json/fa-solid.json'
+import { DESIGNER_ICON_COLLECTION } from '@/views/fruit/labelDesigner/designerIconData'
+import { SIDEBAR_ICON_COLLECTION } from './sidebarIconData'
 
 addCollection(epIcons)
 addCollection(faIcons)
 addCollection(faSolidIcons)
+addCollection(DESIGNER_ICON_COLLECTION)
+addCollection(SIDEBAR_ICON_COLLECTION)
 
 // 离线图标（VITE_USE_ONLINE_ICON=false）：构建期按源码字面量与 VITE_OFFLINE_ICONS 生成的子集，
 // 在首次渲染前同步注册；在线模式下为空，图标仍按需请求 Iconify API

@@ -101,6 +101,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import download from '@/utils/download'
 import {
   ExcelApi,
   type ExcelImportTypeName,
@@ -173,6 +174,8 @@ const handleDownloadTemplate = async () => {
   try {
     const res = await ExcelApi.downloadTemplate(props.type as ExcelImportTypeName)
     download.excel(res as any, `${typeLabels[props.type] || props.type}导入模板.xlsx`)
+  } catch (e: any) {
+    message.error(e?.msg || '模板下载失败，请稍后重试')
   } finally {
     templateLoading.value = false
   }
@@ -209,6 +212,8 @@ const handleExport = async () => {
       ...props.filters
     })
     download.excel(res as any, `${typeLabels[props.type] || props.type}.xlsx`)
+  } catch (e: any) {
+    message.error(e?.msg || '导出失败，请稍后重试')
   } finally {
     exportLoading.value = false
   }

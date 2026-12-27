@@ -363,7 +363,7 @@ const handleExport = async () => {
         ? attrValueIdsFilter.value.join(',')
         : undefined
     })
-    download.excel(data, '产品 SKU.xls')
+    download.excel(data, '产品 SKU.xlsx')
   } catch {
   } finally {
     exportLoading.value = false

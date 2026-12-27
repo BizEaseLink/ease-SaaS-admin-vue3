@@ -35,6 +35,9 @@ export interface DeliveryOrder {
   confirmUser?: string // 确认人
   confirmTime?: string // 确认时间
   cancelReason?: string // 取消原因
+  driverName?: string // 司机姓名
+  driverPhone?: string // 司机电话
+  vehicleNo?: string // 车牌号
   remark?: string // 备注
   items?: DeliveryOrderItem[] // 明细
   createTime?: string // 创建时间

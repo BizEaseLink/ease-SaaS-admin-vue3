@@ -255,7 +255,7 @@ const handleExport = async () => {
     // 发起导出
     exportLoading.value = true
     const data = await EmployeeApi.exportEmployee(queryParams)
-    download.excel(data, '员工档案（不登录）.xls')
+    download.excel(data, '员工档案（不登录）.xlsx')
   } catch {
   } finally {
     exportLoading.value = false
