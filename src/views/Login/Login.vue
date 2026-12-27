@@ -24,7 +24,7 @@
     <!-- 左边的欢迎语 + 装饰场景（装饰节点不进入读屏） -->
     <section class="login-visual">
       <div class="visual-copy">
-        <div class="visual-kicker" aria-hidden="true"><span></span>WORKSPACE</div>
+        <div class="visual-kicker" aria-hidden="true"><span></span>ZHANJIANG DUYING</div>
         <h1>{{ t('login.welcome') }}</h1>
         <p>{{ t('login.message') }}</p>
       </div>
@@ -107,13 +107,13 @@ $prefix-cls: #{$namespace}-login;
 .#{$prefix-cls} {
   --login-ink: #11182a;
   --login-muted: #68728a;
-  --login-panel: #f4f7fc;
+  --login-panel: #fff8ef;
   --login-card: #fff;
-  --login-line: #e7ebf3;
-  --login-cyan: #19c6df;
-  --login-blue: #347edf;
-  --login-pink: #df2aa7;
-  --login-tool-color: #34405a;
+  --login-line: #f5e3cc;
+  --login-cyan: #ff9800;
+  --login-blue: #f57c00;
+  --login-pink: #ffb74d;
+  --login-tool-color: #5c3a12;
 
   position: relative;
   display: grid;
@@ -133,9 +133,9 @@ $prefix-cls: #{$namespace}-login;
     z-index: -3;
     width: 61%;
     background:
-      radial-gradient(circle at 21% 18%, rgb(25 198 223 / 20%), transparent 28%),
-      radial-gradient(circle at 72% 78%, rgb(223 42 167 / 17%), transparent 30%),
-      linear-gradient(142deg, #0c1224 0%, #111a32 52%, #17213c 100%);
+      radial-gradient(circle at 21% 18%, rgb(255 152 0 / 20%), transparent 28%),
+      radial-gradient(circle at 72% 78%, rgb(255 183 77 / 18%), transparent 30%),
+      linear-gradient(142deg, #241608 0%, #33200c 52%, #42290f 100%);
     content: '';
     inset: 0 auto 0 0;
     clip-path: polygon(0 0, 92% 0, 100% 100%, 0 100%);
@@ -309,8 +309,8 @@ $prefix-cls: #{$namespace}-login;
     right: 18%;
     width: 125px;
     height: 255px;
-    color: rgb(25 198 223 / 24%);
-    background: linear-gradient(180deg, rgb(25 198 223 / 38%), rgb(52 126 223 / 4%));
+    color: rgb(255 152 0 / 28%);
+    background: linear-gradient(180deg, rgb(255 152 0 / 42%), rgb(255 152 0 / 4%));
     transform: rotate(13deg);
     clip-path: polygon(0 0, 100% 0, 48% 100%);
   }
@@ -320,8 +320,8 @@ $prefix-cls: #{$namespace}-login;
     right: 40%;
     width: 88px;
     height: 185px;
-    color: rgb(223 42 167 / 22%);
-    background: linear-gradient(180deg, rgb(223 42 167 / 35%), rgb(223 42 167 / 3%));
+    color: rgb(255 183 77 / 24%);
+    background: linear-gradient(180deg, rgb(255 183 77 / 38%), rgb(255 183 77 / 3%));
     transform: rotate(-18deg);
     clip-path: polygon(0 0, 100% 0, 52% 100%);
   }
@@ -329,7 +329,7 @@ $prefix-cls: #{$namespace}-login;
 
 .scene-window {
   position: absolute;
-  background: linear-gradient(145deg, rgb(30 43 75 / 91%), rgb(17 27 51 / 88%));
+  background: linear-gradient(145deg, rgb(58 38 18 / 91%), rgb(36 23 10 / 88%));
   border: 1px solid rgb(255 255 255 / 15%);
   box-shadow: 0 26px 70px rgb(0 5 22 / 34%);
   backdrop-filter: blur(14px);
@@ -396,7 +396,7 @@ $prefix-cls: #{$namespace}-login;
 
   i:first-child {
     width: 100%;
-    background: linear-gradient(90deg, var(--login-cyan), rgb(25 198 223 / 20%));
+    background: linear-gradient(90deg, var(--login-cyan), rgb(255 152 0 / 20%));
   }
 }
 
@@ -429,7 +429,7 @@ $prefix-cls: #{$namespace}-login;
 
   i {
     height: 35%;
-    background: linear-gradient(180deg, var(--login-cyan), rgb(52 126 223 / 28%));
+    background: linear-gradient(180deg, var(--login-cyan), rgb(245 124 0 / 28%));
     border-radius: 5px 5px 1px 1px;
     flex: 1;
   }
@@ -440,7 +440,7 @@ $prefix-cls: #{$namespace}-login;
 
   i:nth-child(3) {
     height: 48%;
-    background: linear-gradient(180deg, var(--login-pink), rgb(223 42 167 / 24%));
+    background: linear-gradient(180deg, var(--login-pink), rgb(255 183 77 / 24%));
   }
 
   i:nth-child(4) {
@@ -567,7 +567,7 @@ $prefix-cls: #{$namespace}-login;
     width: 380px;
     height: 380px;
     pointer-events: none;
-    background: radial-gradient(circle, rgb(52 126 223 / 9%), transparent 67%);
+    background: radial-gradient(circle, rgb(255 152 0 / 9%), transparent 67%);
     border-radius: 50%;
     content: '';
   }
@@ -628,7 +628,7 @@ $prefix-cls: #{$namespace}-login;
     transform: translateY(-1px);
     box-shadow:
       inset 0 0 0 1.5px var(--login-blue),
-      0 7px 20px rgb(52 126 223 / 10%);
+      0 7px 20px rgb(255 152 0 / 10%);
   }
 
   :deep(.el-form-item.is-error .el-input > .el-input__wrapper) {
@@ -675,7 +675,7 @@ $prefix-cls: #{$namespace}-login;
     left: 42%;
     width: 280px;
     height: 280px;
-    background: rgb(25 198 223 / 8%);
+    background: rgb(255 152 0 / 8%);
   }
 
   &--pink {
@@ -683,7 +683,7 @@ $prefix-cls: #{$namespace}-login;
     bottom: -120px;
     width: 300px;
     height: 300px;
-    background: rgb(223 42 167 / 7%);
+    background: rgb(255 183 77 / 7%);
   }
 }
 
@@ -710,12 +710,12 @@ $prefix-cls: #{$namespace}-login;
 }
 
 .#{$prefix-cls}.is-dark {
-  --login-ink: #eef3ff;
+  --login-ink: #fff5e8;
   --login-muted: #9da9c1;
   --login-panel: #0d1425;
   --login-card: #151e31;
   --login-line: #27324a;
-  --login-tool-color: #dce6fb;
+  --login-tool-color: #ffe4bd;
 
   .login-tools {
     background: rgb(21 30 49 / 76%);
@@ -760,12 +760,12 @@ $prefix-cls: #{$namespace}-login;
 
 @media (width <= 860px) {
   .#{$prefix-cls} {
-    --login-tool-color: #e8efff;
+    --login-tool-color: #ffe4bd;
 
     display: block;
     background:
-      radial-gradient(circle at 12% 8%, rgb(25 198 223 / 18%), transparent 28%),
-      radial-gradient(circle at 90% 88%, rgb(223 42 167 / 14%), transparent 30%), #0e1629;
+      radial-gradient(circle at 12% 8%, rgb(255 152 0 / 22%), transparent 28%),
+      radial-gradient(circle at 90% 88%, rgb(255 183 77 / 15%), transparent 30%), #2a1a0a;
 
     &::before {
       display: none;
